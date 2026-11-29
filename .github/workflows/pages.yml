@@ -29,6 +29,10 @@ jobs:
       - name: Pack the portal helper (download link in the app)
         run: |
           cd gst-fetch && zip -r ../_site/portal-helper.zip . -x 'test/*' 'node_modules/*' '.gitignore'
+      - name: Pack the Smart Auditing extension (download link in the app)
+        run: |
+          cp gst-fetch/page.js extension/page.js
+          cd extension && zip -r ../_site/smart-auditing-extension.zip . -x '.gitignore' 'test/*' 'README.md'
       - uses: actions/configure-pages@v5
       # Re-runs of a failed run keep the old github-pages artifact, and
       # deploy-pages v5 then fails with "Multiple artifacts named

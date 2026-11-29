@@ -20,6 +20,10 @@ The links between the two apps:
   Portal logins (`plogins.js`): GST, Income Tax (PAN), Income Tax (TAN) and TRACES. User IDs, PAN and TAN are on the client record;
   passwords go only to the portal helper on 127.0.0.1 (`gst-fetch/logins.js`), encrypted with Windows DPAPI as 1Go does, never to
   Supabase; the runner fills them only on the portal's own login page. Never store a password in the database or send it elsewhere.
+- **Extension (owner, 29 Nov 2026: "go for extension")**: `extension/` is a Chrome / Edge extension that does the helper's work with
+  nothing else to install (background.js is a port of gst-fetch/runner.js; page.js is copied from gst-fetch at publish). When it is in
+  the browser, recon.js `helper()` sends every request to it (same paths); otherwise to the helper. Passwords in the extension are
+  AES-GCM with a non-exportable browser key. Keep runner.js and background.js in step when the run changes.
   The old handoff tables and functions (migrations 0004, 0006, 0010) are no longer used by the app.
 - **One sign-in and one client master**: edge function `supabase/functions/onego-bridge` (verify_jwt off; it checks the 1Go
   sign-in and `my_access`, including `audit`, on 1Go's server). Deploy it after any change.

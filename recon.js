@@ -257,7 +257,30 @@ function rcHave(d){const fm=fyMonths(d.fy),cnt=s=>{if(s==='g1'||s==='g2b'||s==='
    Excel), GSTR-3B figures, and the TDS challans from the challan list. Smart Auditing reads every file in, whatever its size. */
 const HELPER_ZIP='portal-helper.zip';
 const helperUrl=()=>ui.gstFetchUrl||'http://127.0.0.1:8790';
-async function helper(path,opt){const r=await fetch(helperUrl()+path,{cache:'no-store',...(opt||{})});if(!r.ok){let m='';try{m=(await r.json()).error}catch(e){}throw new Error(m||('The portal helper answered '+r.status))}return r}
+/* The Smart Auditing extension (extension/, owner 29 Nov 2026: "go for extension") does the helper's work inside Chrome / Edge with
+   nothing else to install. When it is in this browser every helper request goes to it (same paths, same answers); otherwise to the
+   portal helper on 127.0.0.1. */
+const EXT_ZIP='smart-auditing-extension.zip';
+const extOn=()=>!!document.documentElement.dataset.saExt;
+let _xq=0;const _xw=new Map();
+window.addEventListener('message',e=>{if(e.source!==window||!e.data)return;
+  if(e.data.__sa==='res'){const f=_xw.get(e.data.id);if(f){_xw.delete(e.data.id);f(e.data)}}
+  if(e.data.__sa==='hello'&&ui.gstOnline!==true){ui.gstOnline=null;setTimeout(()=>{if(typeof gstCheck==='function')gstCheck()},50)}});
+function extCall(op,body){return new Promise((ok,no)=>{const id=++_xq;_xw.set(id,r=>r.ok?ok(r.data):no(new Error(r.error||'The Smart Auditing extension did not answer')));
+  window.postMessage({__sa:'req',id,op,body:body||{}},location.origin);setTimeout(()=>{if(_xw.has(id)){_xw.delete(id);no(new Error('The Smart Auditing extension did not answer. Reload this page and try again.'))}},60000)})}
+const _json=d=>new Response(JSON.stringify(d),{headers:{'Content-Type':'application/json'}});
+async function extHelper(path,opt){
+  const p=path.split('/').filter(Boolean).map(decodeURIComponent),post=opt&&opt.method==='POST',body=opt&&opt.body?JSON.parse(opt.body):{};
+  if(p[0]==='health')return _json(await extCall('health'));
+  if(p[0]==='fetch')return _json(await extCall('fetch',body));
+  if(p[0]==='status')return _json(await extCall('status',{id:p[1]}));
+  if(p[0]==='challans')return _json(await extCall('challans',{id:p[1]}));
+  if(p[0]==='stop')return _json(await extCall('stop',{id:p[1]}));
+  if(p[0]==='file'){const parts=[];let off=0,name='',total=1;while(off<total){const r=await extCall('file',{id:p[1],n:p[2],off});name=r.name;total=r.total;const b=atob(r.b64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);parts.push(u);off+=u.length;if(!u.length)break}
+    return new Response(new Blob(parts),{headers:{'X-File-Name':encodeURIComponent(name)}})}
+  if(p[0]==='logins'){if(p[2]==='remove')return _json(await extCall('logins.remove',{client:p[1]}));return _json(post?await extCall('logins.set',{...body,client:p[1]}):await extCall('logins.list',{client:p[1]}))}
+  throw new Error('Not found')}
+async function helper(path,opt){if(extOn())return extHelper(path,opt);const r=await fetch(helperUrl()+path,{cache:'no-store',...(opt||{})});if(!r.ok){let m='';try{m=(await r.json()).error}catch(e){}throw new Error(m||('The portal helper answered '+r.status))}return r}
 async function gstCheck(){try{const h=await(await helper('/health')).json();ui.gstOnline=!!h.ok;ui.helperInfo=h}catch(e){ui.gstOnline=false}schedule()}
 const runKey=c=>'sa-portal-run-'+c.id;
 const lastRun=c=>{try{return JSON.parse(localStorage.getItem(runKey(c))||'null')}catch(e){return null}};
@@ -274,7 +297,7 @@ function fetchPanel(c,d){
    ${sel.items.includes('TDS')?`<div class="row small" style="margin:0 0 8px"><label class="f" style="flex:0 1 18em">TDS challans from<select data-fetchtds="1"><option value="traces" ${tdsFrom==='traces'?'selected':''}>TRACES (Challan Status)</option><option value="ittan" ${tdsFrom==='ittan'?'selected':''}>Income Tax portal, TAN login (Payment History)</option></select></label>${c.tan?`<span class="muted">TAN ${esc(c.tan)}</span>`:`<span class="tag y">No TAN in the client master</span>`}</div>`:''}
    ${needGst&&!c.gstin?`<p class="small"><span class="tag y">GSTIN needed</span> Add the client's GSTIN in the client master to fetch the GST returns.</p>`:''}
    <div class="row"><button class="btn" data-act="fetchStart" ${(needGst&&!c.gstin)||job?.status==='running'?'disabled':''}>${ic('down')}Fetch from the portals</button>${job?.status==='running'?`<button class="btn ghost" data-act="fetchStop">Stop</button>`:''}${!job&&last?`<button class="btn ghost" data-act="rcPull" title="Read the files of the last run again">${ic('up')}Read the last run's files</button>`:''}<span class="small">${sel.items.length} item${sel.items.length===1?'':'s'} · ${sel.months.length} month${sel.months.length===1?'':'s'}</span></div>
-   ${on?`<p class="small" style="margin:6px 0 0"><span class="tag g">Portal helper on</span> Click Fetch: a portal window opens on this computer${c.portal&&c.portal.gst&&c.portal.gst.user?' with the saved login filled in: you type the CAPTCHA':' for you to sign in'}.</p>`:ui.gstOnline===false?`<div class="small" style="margin:8px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px"><span class="tag y">Portal helper not running</span> Set it up once on this computer: <a href="${HELPER_ZIP}" download>download the portal helper</a>, unzip it, and double-click <b>Start portal helper.cmd</b> (it needs <a href="https://nodejs.org" target="_blank" rel="noopener">Node.js</a>). Keep its window open, then <a href="#" data-act="helperCheck">check again</a> (if the browser asks to let this site reach apps on this computer, choose Allow). Until then you can download the files from the portal yourself and drop them in the boxes on the left.</div>`:''}
+   ${on?`<p class="small" style="margin:6px 0 0"><span class="tag g">${extOn()?'Smart Auditing extension on':'Portal helper on'}</span> Click Fetch: a portal window opens on this computer${c.portal&&c.portal.gst&&c.portal.gst.user?' with the saved login filled in: you type the CAPTCHA':' for you to sign in'}.</p>`:ui.gstOnline===false?`<div class="small" style="margin:8px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px"><span class="tag y">Not set up on this computer</span> <b>Easiest:</b> add the Smart Auditing extension to Chrome or Edge once (nothing else to install): <a href="${EXT_ZIP}" download>download the extension</a>, unzip it, open <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>), turn on <b>Developer mode</b>, click <b>Load unpacked</b> and choose the unzipped folder, then reload this page. <b>Or</b> <a href="${HELPER_ZIP}" download>download the portal helper</a>, unzip it, and double-click <b>Start portal helper.cmd</b> (it needs <a href="https://nodejs.org" target="_blank" rel="noopener">Node.js</a>). Keep its window open, then <a href="#" data-act="helperCheck">check again</a> (if the browser asks to let this site reach apps on this computer, choose Allow). Until then you can download the files from the portal yourself and drop them in the boxes on the left.</div>`:''}
    ${job?`<div class="small" style="margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft,rgba(40,90,160,.06))"><b>${job.status==='running'?(job.signedIn?'Working':'Waiting for your sign-in'):job.status==='reading'?'Reading the files':job.status==='error'?'Stopped':'Done'}</b>${job.qn?` · ${Math.min(job.qi,job.qn)} of ${job.qn} returns`:''}<div style="margin-top:4px">${esc(job.text||'')}</div>
      ${rs.length?`<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">${rs.map(r=>{const o=OUTCOME[r.outcome]||['',r.outcome];return`<span class="tag ${o[0]}" title="${esc(r.text||'')}">${esc(r.label)}${r.fmt==='JSON'&&r.ret==='GSTR2B'?' (JSON)':''}: ${o[1]}</span>`}).join('')}</div>`:''}</div>`:''}
    ${got.hasAny?`<p class="small muted" style="margin:6px 0 0">Already in the app: ${got.g1} GSTR-1, ${got.g2b} GSTR-2B, ${got.g3b} GSTR-3B month-sets.</p>`:''}

@@ -17,11 +17,10 @@
   ];
   const ST = {};   // client id -> { logins, encrypt, online }
   const hurl = () => (typeof helperUrl === 'function' ? helperUrl() : 'http://127.0.0.1:8790');
+  /* the extension in this browser, or the portal helper on this computer (recon.js helper()) */
   async function call(path, body) {
-    const r = await fetch(hurl() + path, body ? { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
-    let j = {}; try { j = await r.json(); } catch (e) {}
-    if (!r.ok) throw new Error(j.error || ('The portal helper answered ' + r.status));
-    return j;
+    const r = await helper(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
+    return r.json();
   }
   const isTan = t => /^[A-Z]{4}[0-9]{5}[A-Z]$/.test(t), isPan = t => /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(t);
 
@@ -30,7 +29,7 @@
     const po = (c && c.portal) || {}, s = (c && ST[c.id]) || {};
     const row = p => {
       const L = s.logins && s.logins[p.k], saved = !!(L && L.saved), u = (po[p.k] && po[p.k].user) || (L && L.user) || '';
-      const st = !ed ? '<span class="tag">After the client is saved</span>' : s.old ? '<span class="tag y">Update the helper</span>' : s.online === false ? '<span class="tag y">Helper not running</span>' : !s.logins ? '<span class="tag">Checking…</span>' : saved ? '<span class="tag g">Password saved</span>' : u ? '<span class="tag y">No password</span>' : '<span class="tag">Not set</span>';
+      const st = !ed ? '<span class="tag">After the client is saved</span>' : s.old ? '<span class="tag y">Update the helper</span>' : s.online === false ? '<span class="tag y">Not set up</span>' : !s.logins ? '<span class="tag">Checking…</span>' : saved ? '<span class="tag g">Password saved</span>' : u ? '<span class="tag y">No password</span>' : '<span class="tag">Not set</span>';
       return `<div class="plrow"><div class="plh"><div><b>${p.t}</b><div class="small muted">${p.hint}</div></div><span id="pl-s-${p.k}">${st}</span></div>
         <div class="plin"><label class="f">${p.id}<input id="pl-u-${p.k}" autocomplete="off" spellcheck="false" placeholder="${p.ph}" value="${esc(u)}"></label>
         <label class="f">Password<span class="pl-pw"><input id="pl-p-${p.k}" type="password" autocomplete="new-password" placeholder="${saved ? 'Saved · type to change' : 'Password'}" ${ed ? '' : 'disabled'}>${saved ? `<button type="button" class="btn ghost sm" data-pl="forget" data-k="${p.k}" title="Remove the saved password from this computer">Forget</button>` : ''}</span></label></div></div>`;
@@ -40,8 +39,8 @@
       <label class="f">TAN<input id="cf-tan" maxlength="10" placeholder="e.g. CHEA12345B" value="${esc((c && c.tan) || '')}" style="text-transform:uppercase"></label></div>
       ${P.map(row).join('')}
       <div class="row" style="margin-top:12px;gap:12px;align-items:center;flex-wrap:nowrap">${ed ? `<button type="button" class="btn" data-pl="save" style="flex:none">${ic('lock')}Save logins</button>` : ''}
-        <span class="small muted">${ed ? 'User IDs are kept with the client. <b>Passwords stay on this computer only</b>, encrypted by Windows for your Windows user, and are filled in only on the portal’s own login page. You type the CAPTCHA and OTP.' : 'Save the client first; then add its portal passwords here.'}</span></div>
-      ${ed && s.online === false ? `<div class="banner" style="margin-top:10px">The portal helper is not running on this computer, so passwords cannot be saved yet (user IDs can). Start it with <b>Start portal helper.cmd</b>; set it up once from a client's <b>GST &amp; TDS</b> page › Fetch from the portals.</div>` : ''}
+        <span class="small muted">${ed ? 'User IDs are kept with the client. <b>Passwords never go to Smart Auditing’s database</b>: they stay in this browser’s Smart Auditing extension (or the portal helper on this computer), encrypted, and are filled in only on the portal’s own login page. You type the CAPTCHA and OTP.' : 'Save the client first; then add its portal passwords here.'}</span></div>
+      ${ed && s.online === false ? `<div class="banner" style="margin-top:10px">Neither the Smart Auditing extension nor the portal helper is set up in this browser, so passwords cannot be saved yet (user IDs can). Add the extension once: <a href="smart-auditing-extension.zip" download>download it</a>, unzip, open <code>chrome://extensions</code> or <code>edge://extensions</code>, turn on Developer mode, <b>Load unpacked</b>, choose the folder, and reload this page.</div>` : ''}
       ${ed && s.old ? `<div class="banner" style="margin-top:10px">The portal helper on this computer is an older version that cannot keep logins. <a href="portal-helper.zip" download>Download the new portal helper</a>, unzip it over the old folder, and start it again.</div>` : ''}
       ${ed && s.online && s.encrypt === false ? `<div class="banner" style="margin-top:10px">Windows could not protect passwords on this computer, so none are saved: type them on the portal yourself.</div>` : ''}</fieldset>`;
   };
