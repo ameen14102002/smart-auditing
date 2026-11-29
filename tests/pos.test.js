@@ -31,3 +31,13 @@ t('card and UPI of one acquirer paid in one credit',()=>{const a={...P.defaultCh
   const R=P.reconcile({channels:[a,b],days:D,bank,prof}).per;assert.equal(R[0].rows[0].st,'Matched');assert.ok(R[1].rows[0].why.includes('one credit'));assert.equal(R2(R[0].rows[0].got+R[1].rows[0].got),9915)});
 function R2(n){return Math.round(n*100)/100}
 console.log(n,'pos tests passed');
+t('bank-led: no POS ledger, card / UPI booked as cash is caught',()=>{
+  const days={'2026-11-02':{d:'2026-11-02',sales:30000,cash:30000,credit:0,ch:{},ref:{}},'2026-11-03':{d:'2026-11-03',sales:20000,cash:20000,credit:0,ch:{},ref:{}}};
+  const bank=[{d:'2026-11-03',nar:'MPOS SETTL HDFC BANK TID 1',cr:9800,dr:0},{d:'2026-11-03',nar:'PHONEPE UPI SETTLEMENT',cr:5000,dr:0},{d:'2026-11-04',nar:'CASH DEPOSIT',cr:15000,dr:0}];
+  const R=P.bankLed({bank,days,prof:{},chNames:[]});assert.equal(R.BC.length,2);assert.equal(R.rows[0].st,'Card / UPI booked as cash');assert.equal(R.rows[1].st,'Agrees')});
+t('bank-led: receipts more than the day\'s sales (unrecorded sales)',()=>{
+  const days={'2026-11-02':{d:'2026-11-02',sales:5000,cash:5000,credit:0,ch:{},ref:{}}};
+  const R=P.bankLed({bank:[{d:'2026-11-03',nar:'MPOS SETTL HDFC',cr:9800,dr:0}],days,prof:{},chNames:[]});assert.equal(R.rows[0].st,'More received than sold')});
+t('bank-led: a POS ledger in the books that is wrong',()=>{
+  const days={'2026-11-02':{d:'2026-11-02',sales:30000,cash:10000,credit:0,ch:{'Card Sales':20000},ref:{}}};
+  const R=P.bankLed({bank:[{d:'2026-11-03',nar:'MPOS SETTL HDFC',cr:9800,dr:0}],days,prof:{},chNames:['Card Sales']});assert.equal(R.rows[0].st,'Card / UPI over-booked')});

@@ -54,3 +54,15 @@ Business from the books (29 Nov 2026): bizdocs.js. Every Day Book read (Programm
 on the client (`c.bizP`; onboarded clients use `c.onboard.profile`); the industry is checked against behaviour (counter sales → retail,
 interest earned / loans given → lender, consumption / production → manufacturing). Every new audit opens with "Documents
 verification" steps for that business, the documents the books point to and the audit area; an older audit gets them in one click.
+POS without a billing report (29 Nov 2026): most clients give only the Tally sales and the bank statement (a day-wise mode report comes
+only from billing software such as GOFRUGAL / iCube), and Tally may have no POS ledger or a wrong one. pos-engine `bankLed` finds the
+settlement credits in the bank by narration (`bankChannels`: acquirer + card / UPI), takes each back to the sale days it pays for
+(reverse of the cycle), grosses it up by the allowed charges and sets it against the books of those days: total, cash, sales to a
+bank ledger and any POS ledgers. Results: agrees, card / UPI booked as cash, more received than sold, card / UPI under- / over-booked,
+not received. It runs whenever a bank statement is there (the whole check without POS ledgers; a check of them otherwise).
+Report workbook (29 Nov 2026, owner: "professional ... not like AI"): iareport.js (template) on xlpro.js (writer: composed styles,
+header / footer, print titles, links, lists, document properties). Structure per IIA Practice Guide "Audit Reports" and ICAI SIA 370:
+Cover with document control and distribution, Contents, 1 Executive summary, 2 Scope and approach, 3 Detailed observations (IA- raised,
+DA- from data analysis), 4 Management action plan, 5 working papers WPn with schedules WPn.m, Annexures A–D. House style: Excel's own
+palette, Calibri Light headings, hairline rules, totals with SUM formulas and a double rule, A4, "Strictly private and confidential".
+`buildReport` now returns this workbook (SA_XLSX.book hands it to IAX.book). Check it in LibreOffice's PDF render, not a mock-up.

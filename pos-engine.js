@@ -138,7 +138,7 @@
         else if (!dr && bankDr) { const B = books[l] = books[l] || []; const chg = E.filter(([x, xd]) => xd && isCharges(x)).reduce((t, x) => t + x[2], 0), bank = E.filter(([x, xd]) => xd && isBankLedger(x, groups[x])).reduce((t, x) => t + x[2], 0); B.push({ d, vno: no, amt: a, bank: R2(bank), charges: R2(chg) }); }
         else if (!dr) { const D = day(d); D.ref[l] = R2((D.ref[l] || 0) + a); }
       }
-      if (isSale) { const D = day(d); for (const [l, dr, a] of E) if (dr) { if (isCash(l, groups[l])) D.cash = R2(D.cash + a); else if (!CH.has(l) && !isBankLedger(l, groups[l])) D.credit = R2(D.credit + a); } D.sales = R2(E.filter(x => x[1]).reduce((t, x) => t + x[2], 0) + D.sales); }
+      if (isSale) { const D = day(d); for (const [l, dr, a] of E) if (dr) { if (isCash(l, groups[l])) D.cash = R2(D.cash + a); else if (isBankLedger(l, groups[l])) D.bank = R2((D.bank || 0) + a); else if (!CH.has(l)) D.credit = R2(D.credit + a); } D.sales = R2(E.filter(x => x[1]).reduce((t, x) => t + x[2], 0) + D.sales); }
       if (isRet) { const D = day(d); D.sales = R2(D.sales - E.filter(x => !x[1]).reduce((t, x) => t + x[2], 0)); }
     }
     return { days, books };
@@ -150,15 +150,15 @@
   function headerOf(rows, test) { for (let h = 0; h < Math.min(40, rows.length); h++) { const H = (rows[h] || []).map(lc); if (test(H)) return { h, H }; } return null; }
   const col = (H, ...k) => { for (const x of k) { const i = H.findIndex(h => x instanceof RegExp ? x.test(h) : h.includes(x)); if (i >= 0) return i; } return -1; };
   function salesFromRows(rows, ymdOf) {
-    const MODES = /^(cash|card|cards|credit card|debit card|upi|amex|wallet|paytm|phonepe|gpay|google pay|bharatpe|swipe|pos|edc|online|razorpay|pine ?labs|sodexo|coupon)s?$/;
-    const H = headerOf(rows, H => H.some(v => /date/.test(v)) && (H.some(v => /mode|tender|payment type|pay type|settlement type/.test(v)) || H.filter(v => MODES.test(v)).length >= 2));
+    const MODES = /^(cash|card|cards|credit card|debit card|cc|dc|upi|upi\/qr|qr|amex|wallet|paytm|phonepe|phone pe|gpay|google pay|bharatpe|swipe|pos|edc|online|razorpay|pine ?labs|sodexo|pluxee|coupon|voucher|gift voucher|swiggy|zomato|cheque|neft|credit|credit sale|others?)s?( amount| amt| collection)?$/;
+    const H = headerOf(rows, H => H.some(v => /date/.test(v)) && (H.some(v => /mode|tender|payment type|pay type|settlement type|paid by|payment method/.test(v)) || H.filter(v => MODES.test(v)).length >= 2));
     if (!H) throw new Error('No header row with a Date column and a payment mode (or one column per mode: Cash, Card, UPI) was found.');
-    const cd = col(H.H, /^(bill |invoice |txn |transaction )?date/, 'date'), cm = col(H.H, 'mode', 'tender', 'payment type', 'pay type', 'settlement type'), ca = col(H.H, /^(net |bill |paid |tender )?amount/, 'amount', 'value', 'total'), cb = col(H.H, 'bill no', 'invoice no', 'bill number', 'invoice number', 'receipt no');
+    const cd = col(H.H, /^(bill |invoice |txn |transaction )?date/, 'date'), cm = col(H.H, 'mode', 'tender', 'payment type', 'pay type', 'settlement type', 'paid by', 'payment method'), ca = col(H.H, /^(net |bill |paid |tender )?amount/, 'amount', 'value', 'total'), cb = col(H.H, 'bill no', 'invoice no', 'bill number', 'invoice number', 'receipt no');
     const out = [];
     for (const r of rows.slice(H.h + 1)) {
       const d = ymdOf(r[cd]); if (!d) continue;
       if (cm >= 0 && ca >= 0) { const a = numOf(r[ca]), m = String(r[cm] || '').trim(); if (a && m) out.push({ d, mode: m, amt: R2(a), bill: cb >= 0 ? String(r[cb] || '') : '' }); continue; }
-      H.H.forEach((h, j) => { if (MODES.test(h)) { const a = numOf(r[j]); if (a) out.push({ d, mode: h.replace(/\b\w/g, c => c.toUpperCase()), amt: R2(a), bill: cb >= 0 ? String(r[cb] || '') : '' }); } });
+      H.H.forEach((h, j) => { if (MODES.test(h)) { const a = numOf(r[j]); if (a) out.push({ d, mode: h.replace(/ (amount|amt|collection)$/, '').replace(/\b\w/g, c => c.toUpperCase()), amt: R2(a), bill: cb >= 0 ? String(r[cb] || '') : '' }); } });
     }
     if (!out.length) throw new Error('The report has a header but no dated rows with amounts.');
     return out;
@@ -167,7 +167,7 @@
     const days = {}, modes = {};
     for (const x of rows) { const D = days[x.d] = days[x.d] || { d: x.d, sales: 0, cash: 0, credit: 0, ch: {}, ref: {}, bills: {} }; D.sales = R2(D.sales + x.amt);
       if (/^cash$/i.test(x.mode)) { D.cash = R2(D.cash + x.amt); continue; }
-      if (/credit sale|on account|due|pending/i.test(x.mode)) { D.credit = R2(D.credit + x.amt); continue; }
+      if (/^credit( sale)?$|on account|due|pending/i.test(x.mode)) { D.credit = R2(D.credit + x.amt); continue; }
       modes[x.mode] = 1; if (x.amt < 0) D.ref[x.mode] = R2((D.ref[x.mode] || 0) - x.amt); else { D.ch[x.mode] = R2((D.ch[x.mode] || 0) + x.amt); (D.bills[x.mode] = D.bills[x.mode] || []).push(x.amt); } }
     return { days, modes: Object.keys(modes) };
   }
@@ -376,6 +376,72 @@
     return { per: out, stmtFrom, stmtTo };
   }
 
-  const api = { narCharges, CHG_RX, isBankDay, settleDate, bankDaysBetween, kindOf, acqOf, ACQ, defaultChannel, rateRange, chargeOf, debitCap, channelsInBooks, booksByDay, salesFromRows, billingByDay, parseMPR, reconcile, upiOn, upiCharge, GST };
+  /* ---------- bank-led check: no billing report, and Tally may have no POS ledger (or a wrong one) ----------
+     Owner, 29 Nov 2026: "every client doesn't give us the [day] report ... only Gofrugal and iCube clients give what they receive in
+     cash, card or UPI ... bank statement will be there and there will be no pos ledger in tally but if there may be it correct or
+     incorrect". The settlement credits are found in the bank statement by their narration (acquirer and card / UPI words), each is
+     taken back to the sale days it pays for (the reverse of the settlement cycle), grossed up by the charges allowed, and set against
+     the books of those days: total sales, cash sales, sales to a bank ledger and the POS / UPI ledgers if there are any. */
+  const SETTLE_RX = /settl|mpos|\bpos\b|\bedc\b|merchant|\bmid\b|\btid\b|batch|card|\bupi\b|phone ?pe|paytm|one97|bharat ?pe|resilient|razorpay|pine ?labs|plutus|cashfree|payu|mswipe|ezetap|worldline|google|g ?pay|amex|american express/i;
+  const NOT_SETTLE = /cash dep|by cash|\bcdm\b|cash deposit|self|loan|interest|refund of|reversal|neft.*salary|rtgs|chq dep|clg|clearing|dividend|tax refund/i;
+  function bankChannels(bank) {
+    const out = {};
+    for (const [i, b] of bank.entries()) { if (!(b.cr > 0)) continue; const t = b.nar + ' ' + (b.ref || ''); if (!SETTLE_RX.test(t) || NOT_SETTLE.test(t)) continue;
+      const acq = acqOf(t), kind = /\bupi\b|\bvpa\b|\bqr\b|phone ?pe|g ?pay|google|bharat ?pe|collect/i.test(t) && !/mpos|\bpos\b|\bedc\b|card|\btid\b/i.test(t) ? 'upi' : /amex|american express/i.test(t) ? 'amex' : 'card';
+      const key = acq + '|' + kind, A = ACQ[acq];
+      const ch = out[key] = out[key] || { key, acq, kind, name: (A.n === 'Other' ? 'Other acquirer' : A.n) + (kind === 'upi' ? ' – UPI' : kind === 'amex' ? '' : ' – card'), cycle: kind === 'upi' && acq === 'gpay' ? 'INST' : A.cycle, days: A.days, credits: [] };
+      ch.credits.push({ ...b, i }); }
+    return Object.values(out).sort((a, b) => b.credits.length - a.credits.length);
+  }
+  const RS_ = n => '₹' + Math.round(+n || 0).toLocaleString('en-IN');
+  function bankLed(o) {
+    const { bank, days, prof = {}, books = {}, chNames = [], periodTo } = o, hol = new Set(prof.holidays || []);
+    const BC = bankChannels(bank), dlist = Object.keys(days).sort(); if (!dlist.length) return { BC, rows: [], sum: null };
+    const first = dlist[0], last = periodTo && periodTo < dlist[dlist.length - 1] ? periodTo : dlist[dlist.length - 1];
+    /* every day of the period, books or not */
+    const all = []; for (let d = first; d <= last; d = addD(d, 1)) all.push(d);
+    const G = {};   /* sale-day group key -> {days, credits by channel} */
+    const credTo = {};
+    for (const ch of BC) {
+      const cfg = { ...defaultChannel(ch.name, ch.kind), ...(o.overrides && o.overrides[ch.key] || {}), kind: ch.kind, cycle: (o.overrides && o.overrides[ch.key]?.cycle) || ch.cycle, days: (o.overrides && o.overrides[ch.key]?.days) || ch.days };
+      ch.cfg = cfg;
+      /* which sale days does a credit on date D pay for? the days whose settlement date is D */
+      const back = {}; for (let d = addD(first, -7); d <= last; d = addD(d, 1)) { const sd = settleDate(d, cfg, hol); (back[sd] = back[sd] || []).push(d); }
+      for (const b of ch.credits) {
+        let sdays = (back[b.d] || []).filter(d => d >= first && d <= last);
+        if (!sdays.length) { if (b.d < first || b.d > addD(last, 6)) continue; let x = addD(b.d, -1); while (x >= first && !days[x]) x = addD(x, -1); if (x >= first) sdays = [x]; else continue; }
+        const rr = rateRange(cfg, prof, sdays[0]), lo = b.cr / (1 - rr.min * (1 + GST) / 100), hi = b.cr / (1 - rr.max * (1 + GST) / 100), mid = rr.exp != null ? b.cr / (1 - rr.exp * (1 + GST) / 100) : cfg.kind === 'upi' && !upiOn(prof, sdays[0]) ? b.cr : (lo + hi) / 2;
+        const k = sdays.join('+'), g = G[k] = G[k] || { days: sdays, by: {}, net: 0, lo: 0, hi: 0, mid: 0, credits: [] };
+        g.by[ch.name] = R2((g.by[ch.name] || 0) + b.cr); g.net = R2(g.net + b.cr); g.lo = R2(g.lo + lo); g.hi = R2(g.hi + hi); g.mid = R2(g.mid + mid); g.credits.push({ d: b.d, cr: b.cr, nar: b.nar, ch: ch.name });
+        credTo[b.i] = k;
+      }
+    }
+    /* cash deposited, by date (for the cash side) */
+    const cashDep = {}; for (const b of bank) if (b.cr > 0 && /cash dep|by cash|\bcdm\b|cash deposit/i.test(b.nar)) cashDep[b.d] = R2((cashDep[b.d] || 0) + b.cr);
+    /* sale days with no settlement credit: their own group, so a day paid nothing shows */
+    const inG = new Set(Object.values(G).flatMap(g => g.days));
+    for (const d of dlist) if (d <= last && !inG.has(d)) G[d] = { days: [d], by: {}, net: 0, lo: 0, hi: 0, mid: 0, credits: [] };
+    const tol = 1, rows = Object.values(G).sort((a, b) => a.days[0].localeCompare(b.days[0])).map(g => {
+      const D = g.days.map(d => days[d] || {}), sum = f => R2(D.reduce((t, x) => t + (f(x) || 0), 0));
+      const sales = sum(x => x.sales), cash = sum(x => x.cash), toBank = sum(x => x.bank), credit = sum(x => x.credit);
+      const posBooks = sum(x => chNames.reduce((t, n) => t + (x.ch?.[n] || 0) - (x.ref?.[n] || 0), 0)), digitalBooks = R2(posBooks + toBank);
+      let st = 'Agrees', why = '', amt = 0;
+      if (!sales && g.net) { st = 'Receipts with no sales'; why = 'card / UPI money received for days with no sales in the books'; amt = g.lo; }
+      else if (g.net && g.lo > sales + tol) { st = 'More received than sold'; why = 'card / UPI receipts imply sales of at least ' + RS_(g.lo) + ', more than the total sales in the books (' + RS_(sales) + ')'; amt = R2(g.lo - sales); }
+      else if (chNames.length || toBank) {
+        if (g.lo > digitalBooks + tol) { st = 'Card / UPI under-booked'; why = 'the bank received card / UPI money implying ' + RS_(g.lo) + '–' + RS_(g.hi) + ' of sales; the books show ' + RS_(digitalBooks) + ' by card / UPI' + (cash ? '; the rest is probably in cash sales' : ''); amt = R2(g.lo - digitalBooks); }
+        else if (digitalBooks > g.hi + tol) { st = 'Card / UPI over-booked'; why = 'the books show ' + RS_(digitalBooks) + ' by card / UPI but the bank received only ' + RS_(g.net) + ' (at most ' + RS_(g.hi) + ' of sales)'; amt = R2(digitalBooks - g.hi); }
+      } else if (g.net && cash > R2(sales - g.lo) + tol) { st = 'Card / UPI booked as cash'; why = 'all sales are booked as cash (or credit) but ' + RS_(g.net) + ' came by card / UPI: cash in hand in the books is overstated'; amt = R2(Math.min(g.lo, cash - (sales - g.hi > 0 ? sales - g.hi : 0))); }
+      if (st === 'Agrees' && !g.net && (digitalBooks > tol)) { st = 'Not received'; why = 'the books show ' + RS_(digitalBooks) + ' by card / UPI but no settlement came for these days'; amt = digitalBooks; }
+      const impliedCash = Math.round(Math.max(0, sales - credit - g.mid));
+      return { days: g.days, sales, cash, credit, toBank, posBooks, digitalBooks, net: g.net, lo: g.lo, hi: g.hi, mid: g.mid, by: g.by, credits: g.credits, impliedCash, cashDep: R2(g.days.reduce((t, d) => t + (cashDep[d] || 0), 0)), st, why, amt };
+    });
+    const S2 = f => R2(rows.reduce((t, r) => t + (f(r) || 0), 0));
+    const sum = { sales: S2(r => r.sales), cash: S2(r => r.cash), credit: S2(r => r.credit), digitalBooks: S2(r => r.digitalBooks), net: S2(r => r.net), lo: S2(r => r.lo), hi: S2(r => r.hi), mid: S2(r => r.mid), impliedCash: S2(r => r.impliedCash), cashDep: R2(Object.entries(cashDep).filter(([d]) => d >= first && d <= addD(last, 3)).reduce((t, [, v]) => t + v, 0)), ok: rows.filter(r => r.st === 'Agrees').length, n: rows.length };
+    sum.chargesImplied = R2(sum.mid - sum.net);
+    return { BC, rows, sum, first, last };
+  }
+
+  const api = { bankChannels, bankLed, narCharges, CHG_RX, isBankDay, settleDate, bankDaysBetween, kindOf, acqOf, ACQ, defaultChannel, rateRange, chargeOf, debitCap, channelsInBooks, booksByDay, salesFromRows, billingByDay, parseMPR, reconcile, upiOn, upiCharge, GST };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.POSR = api;
 })(typeof window !== 'undefined' ? window : globalThis);
