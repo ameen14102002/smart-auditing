@@ -63,6 +63,6 @@ not received. It runs whenever a bank statement is there (the whole check withou
 Report workbook (29 Nov 2026, owner: "professional ... not like AI"): iareport.js (template) on xlpro.js (writer: composed styles,
 header / footer, print titles, links, lists, document properties). Structure per IIA Practice Guide "Audit Reports" and ICAI SIA 370:
 Cover with document control and distribution, Contents, 1 Executive summary, 2 Scope and approach, 3 Detailed observations (IA- raised,
-DA- from data analysis), 4 Management action plan, 5 working papers WPn with schedules WPn.m, Annexures A–D. House style: Excel's own
-palette, Calibri Light headings, hairline rules, totals with SUM formulas and a double rule, A4, "Strictly private and confidential".
+DA- from data analysis), 4 Management action plan, 5 working papers WPn with schedules WPn.m, Annexures A–D. House style (owner: "use colour"): navy title bands with a gold rule,
+navy table heads, light-blue section bands, rating tiles and red / amber / green observation heads, coloured tabs, Calibri Light headings, totals with SUM formulas and a double rule, A4, "Strictly private and confidential".
 `buildReport` now returns this workbook (SA_XLSX.book hands it to IAX.book). Check it in LibreOffice's PDF render, not a mock-up.
