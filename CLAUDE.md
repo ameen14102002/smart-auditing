@@ -42,3 +42,15 @@ Look (28 Nov 2026, owner approved): "Navy" skin in `navy.css` / `navy.js`, with 
 scene: a live canvas (ledger rows stream into a magnifier lens and leave as ticks) on sign-in, a still of it at the menu foot and the
 dashboard band; glass sign-in card that remembers the last person; gold open-page bar, a colour per area, working-paper background.
 The logo and the book-and-magnifier intro keep their sequence (navy only adds light). `?skin=classic` switches it off.
+POS reconciliation (29 Nov 2026): procedure `pos` (pos-engine.js pure engine, pos.js screen and hooks; data in collection `posdata`).
+Sales from the Tally Day Book (POS / card / UPI / wallet ledgers found by name) or a billing collection report; bank statement (or the
+BRS one); optional acquirer MPR per channel. Each channel has its acquirer (rule book `ACQ` with each platform's published cycle),
+cycle (instant / same day / T+1 / T+2), banking or all days, and how the bank shows charges: hidden in the net credit, written in the
+narration, debited separately or monthly ("Find it out" reads each credit). Faster channels (UPI) are matched first; one credit for
+several days, several credits for one day, and one credit for card + UPI of one acquirer are found. MDR: RuPay debit nil; debit caps
+0.40% (≤₹20 lakh) / 0.90%; UPI 0.4% above ₹2,000 (cap ₹300; ₹5 for railways, telecom, insurance, fuel, utilities) only from the date
+set in the profile: NPCI deferred the 15 Oct 2026 start on 13 Oct 2026 to a date to be notified. Tests: tests/pos.test.js.
+Business from the books (29 Nov 2026): bizdocs.js. Every Day Book read (Programme, ledger scrutiny, POS, settlement) keeps the business
+on the client (`c.bizP`; onboarded clients use `c.onboard.profile`); the industry is checked against behaviour (counter sales → retail,
+interest earned / loans given → lender, consumption / production → manufacturing). Every new audit opens with "Documents
+verification" steps for that business, the documents the books point to and the audit area; an older audit gets them in one click.
