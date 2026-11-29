@@ -348,3 +348,9 @@ td.grp{letter-spacing:.02em}
 .logodlg .banner.ok{background:color-mix(in srgb,var(--ok) 12%,var(--card))}.logodlg .banner.err{background:color-mix(in srgb,var(--hi) 14%,var(--card))}
 .logodlg [hidden]{display:none!important}
 .lg-out img{max-height:130px}
+/* portal logins on the client master (plogins.js) */
+.plset .plin{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.plset .plrow{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px;background:var(--card)}
+.plset .plh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px}
+.plset .pl-pw{display:flex;gap:6px;align-items:center}.plset .pl-pw input{flex:1;min-width:0}
+@media (max-width:640px){.plset .plin{grid-template-columns:1fr}}

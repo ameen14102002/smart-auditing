@@ -15,7 +15,11 @@ The links between the two apps:
   takes them itself with the **portal helper** in `gst-fetch/` (runs on the person's computer, 127.0.0.1:8790; packed as
   `portal-helper.zip` by the Pages workflow). Its portal steps, `gst-fetch/page.js`, are generated from 1Go's
   `src/portalpreload.js` (`npm run page` in gst-fetch): when 1Go's portal steps change, rebuild page.js here too. The person signs
-  in on the portal themselves; no password is asked for or kept; GSTR-2B over 1000 documents is taken as JSON (all parts).
+  in on the portal with the CAPTCHA / OTP; GSTR-2B over 1000 documents is taken as JSON (all parts).
+- **Portal logins (owner, 29 Nov 2026: "save the login credentials for the client gst and tds ... like 1go")**: client master ›
+  Portal logins (`plogins.js`): GST, Income Tax (PAN), Income Tax (TAN) and TRACES. User IDs, PAN and TAN are on the client record;
+  passwords go only to the portal helper on 127.0.0.1 (`gst-fetch/logins.js`), encrypted with Windows DPAPI as 1Go does, never to
+  Supabase; the runner fills them only on the portal's own login page. Never store a password in the database or send it elsewhere.
   The old handoff tables and functions (migrations 0004, 0006, 0010) are no longer used by the app.
 - **One sign-in and one client master**: edge function `supabase/functions/onego-bridge` (verify_jwt off; it checks the 1Go
   sign-in and `my_access`, including `audit`, on 1Go's server). Deploy it after any change.

@@ -1,6 +1,6 @@
 {
   "name": "smart-auditing-portal-helper",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "description": "Smart Auditing portal helper: takes GSTR-1, GSTR-2B, GSTR-3B and TDS challans from the GST portal, the Income Tax portal and TRACES on this computer, the way 1Go does, after the person signs in. No 1Go needed.",

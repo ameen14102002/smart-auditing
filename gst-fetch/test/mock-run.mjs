@@ -1,7 +1,9 @@
 /* A dry run of the helper against a stand-in GST portal (no real portal is touched):
    login (the "person" types the CAPTCHA) > Returns Dashboard > GSTR-1 JSON (prepared, then File link), GSTR-2B Excel (April),
    GSTR-2B too big for Excel (May: taken as JSON File 1 + File 2), GSTR-3B figures > Logout.
-   Run:  SA_HEADLESS=1 node test/mock-run.mjs */
+   Run:  SA_HEADLESS=1 node test/mock-run.mjs
+   With a saved login (filled in by the helper, the "person" only types the CAPTCHA):
+         SA_HEADLESS=1 SA_WITH_LOGIN=1 node test/mock-run.mjs */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,12 +40,19 @@ testHooks.context = async (ctx, run) => {
     const f = pages[p]; if (!f) return route.fulfill({ status: 404, body: 'not in mock: ' + p });
     route.fulfill({ status: 200, contentType: p.includes('/api/') ? 'application/json' : 'text/html', body: f(u) });
   });
-  ctx.on('page', pg => pg.on('load', async () => { if (/\/services\/login/.test(pg.url()) && !typed++) { await pg.fill('#captcha', 'AB12CD'); await new Promise(r => setTimeout(r, 1500)); await pg.click('text=LOGIN'); } }));
+  ctx.on('page', pg => pg.on('load', async () => { if (/\/services\/login/.test(pg.url()) && !typed++) { if (WITH) { await new Promise(r => setTimeout(r, 1800)); FILLED = await pg.evaluate(() => [document.querySelector('#username').value, document.querySelector('#user_pass').value]); } await pg.fill('#captcha', 'AB12CD'); await new Promise(r => setTimeout(r, 1500)); await pg.click('text=LOGIN'); } }));
 };
+const WITH = process.env.SA_WITH_LOGIN === '1'; let FILLED = null;
+if (WITH) { process.env.SA_LOGINS_TEST = '1'; process.env.SA_LOGINS_DIR = path.join(D, 'home', 'logins'); }
 process.env.HOME = path.join(D, 'home'); fs.rmSync(process.env.HOME, { recursive: true, force: true });
-const run = new Run({ client: 'Axeon Test', gstin: '33AAACA1111A1ZZ', items: ['GSTR1', 'GSTR2B', 'GSTR3B'], months: ['2026-04', '2026-05'] }, r => {
+if (WITH) { const L = await import('../logins.js'); L.set('c-axeon', { kind: 'gst', user: 'axeon_gst', pass: 'S3cret!pw', name: 'Axeon Test' });
+  const v = L.list('c-axeon'); if (JSON.stringify(v).includes('S3cret')) { console.log('FAIL: the list shows the password'); process.exit(1); }
+  const raw = fs.readFileSync(L.loginsFile(), 'utf8'); if (raw.includes('S3cret')) { console.log('FAIL: the password is kept readable'); process.exit(1); } }
+const run = new Run({ client: 'Axeon Test', clientId: WITH ? 'c-axeon' : '', gstin: '33AAACA1111A1ZZ', items: ['GSTR1', 'GSTR2B', 'GSTR3B'], months: ['2026-04', '2026-05'] }, r => {
   const v = r.view(); console.log('\nRESULT', v.status); for (const x of v.results) console.log(' ', x.label, x.fmt, x.outcome, x.text);
-  console.log('FILES'); for (const f of v.files) console.log(' ', f.ret, f.month, f.fmt, f.part, f.name, f.size); process.exit(0);
+  console.log('FILES'); for (const f of v.files) console.log(' ', f.ret, f.month, f.fmt, f.part, f.name, f.size);
+  if (WITH) { console.log('LOGIN FILLED', JSON.stringify(FILLED)); if (!FILLED || FILLED[0] !== 'axeon_gst' || FILLED[1] !== 'S3cret!pw') { console.log('FAIL: the saved login was not filled in'); process.exit(1); } }
+  process.exit(0);
 });
 let last = ''; setInterval(() => { if (run.text !== last) { last = run.text; console.log(new Date().toISOString().slice(14, 19), run.text); } }, 200);
 setTimeout(() => { console.log('TIMEOUT', JSON.stringify(run.view(), null, 1)); process.exit(1); }, 240000);

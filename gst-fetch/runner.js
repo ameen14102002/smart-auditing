@@ -1,7 +1,8 @@
 /* Smart Auditing portal helper: the run itself.
    The same work 1Go's portal window does (1Go src/portal.js), in a browser the helper opens on this computer:
    - one visible window per run, on the portal's own login page, in a fresh session (nothing kept after the run);
-   - the person types the login, password, CAPTCHA and OTP; no password is asked for, kept or sent anywhere;
+   - the login saved for the client on this computer (logins.js, encrypted by Windows) is filled in on the portal's own login page,
+     as 1Go does; the person types the CAPTCHA and OTP (and anything not saved);
    - after the sign-in, page.js walks the portal the way 1Go does: Returns Dashboard, the return's tile, its download;
    - the queue: one item per return and month, a time limit per item, the next month back on the Returns Dashboard;
    - small and medium returns come as the portal's Excel; a GSTR-2B too big for the portal's Excel button (over 1000 documents)
@@ -15,6 +16,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { secret } from './logins.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PAGE = fs.readFileSync(path.join(HERE, 'page.js'), 'utf8');
@@ -58,6 +61,7 @@ export class Run {
     this.gstin = String(req.gstin || '').toUpperCase().replace(/\s+/g, '');
     this.user = String(req.user || '').trim().slice(0, 80);                 // the portal user name only, if given; never a password
     this.tan = String(req.tan || '').toUpperCase().replace(/\s+/g, '');
+    this.cid = String(req.clientId || '').trim().slice(0, 80);              // the client's saved logins on this computer, if any
     const months = [...new Set((req.months || []).filter(m => /^\d{4}-(0[1-9]|1[0-2])$/.test(m)))].sort().slice(0, 36);
     const want = new Set((req.items || []).map(x => String(x).toUpperCase()));
     this.items = [];
@@ -100,7 +104,9 @@ export class Run {
     const page = this.page = await ctx.newPage();
     this.watchPage(page);
     page.on('close', () => { if (this.page === page && !this.done) this.phaseEnd(true); });
-    this.say('Sign in to the ' + K.label + ' in the window that opened: username, password, CAPTCHA' + (kind === 'gst' ? '' : ' and OTP if asked') + '. Smart Auditing does the rest.');
+    { let L = null; try { L = this.cid ? secret(this.cid, kind) : null; } catch (e) {}
+      this.say(L && L.pass ? 'The ' + K.label + ' is opening with the saved login. Type the CAPTCHA' + (kind === 'gst' ? '' : ' (and the OTP if asked)') + ' there; Smart Auditing does the rest.'
+        : 'Sign in to the ' + K.label + ' in the window that opened: username, password, CAPTCHA' + (kind === 'gst' ? '' : ' and OTP if asked') + '. Smart Auditing does the rest.'); }
     clearTimeout(this.signTimer);
     this.signTimer = setTimeout(() => { if (!this.stage.signedIn && !this.done) { this.say('No sign-in in 20 minutes: the run was stopped. Start it again when ready.'); this.phaseEnd(true); } }, SIGNIN_WAIT);
     await page.goto(K.login, { waitUntil: 'domcontentloaded', timeout: 90000 }).catch(e => this.say('The ' + K.label + ' did not open: ' + String(e.message).split('\n')[0]));
@@ -135,6 +141,7 @@ export class Run {
   }
   job(frameUrl) {
     const K = KINDS[this.kind], h = hostOf(frameUrl); if (!h || !K.hosts.test(h)) return null;
+    if (hostOf(this.page && this.page.url()) !== h) return null;   // the page's real address, not only what it says
     const gst = this.kind === 'gst', it = gst ? this.items[this.qi] : null;
     if (it && !this.timer && this.stage.signedIn) this.arm();
     const o = { kind: this.kind, action: gst ? (it ? 'DL_' + it.ret : 'DONE') : 'READ_CHALLANS', lcash: false, lcredit: false, wantLed: false,
@@ -143,7 +150,15 @@ export class Run {
       stage: { ...this.stage }, hasJson: false, jsonName: '', gstin: '', pans: [], csi: null, tdsUp: null,
       /* after the sign-in the challan list is paged by itself (1Go's background reading); the login is always the person's */
       bg: !!(this.kind === 'ittan' && this.stage.signedIn) };
-    if (h === K.loginHost && !this.stage.signedIn) { o.user = this.kind === 'gst' ? this.user : ''; o.pass = ''; o.extra = this.tan ? { tan: this.tan } : {}; }
+    /* the login: on the portal's own login page only (https, exact host), from the logins saved for this client on this computer */
+    if (h === K.loginHost && !this.stage.signedIn) {
+      let L = null; try { L = this.cid ? secret(this.cid, this.kind) : null; } catch (e) { L = null; }
+      const tan = (L && L.extra && L.extra.tan) || this.tan;
+      o.user = (L && L.user) || (this.kind === 'gst' ? this.user : this.kind === 'ittan' ? tan : '');
+      o.pass = (L && L.pass) || '';
+      o.extra = tan ? { tan } : {};
+      if (o.pass) this.say('Login filled in from the logins saved on this computer. Type the CAPTCHA' + (this.kind === 'gst' ? '' : ' (and the OTP if asked)') + ' in the portal window.');
+    }
     return o;
   }
   setStage(name) {

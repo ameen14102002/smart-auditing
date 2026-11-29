@@ -6,12 +6,16 @@
      GET  /file/:id/:n       -> one saved file (Smart Auditing reads it in)
      GET  /challans/:id      -> the TDS challans read
      POST /stop/:id          -> stop the run (a signed-in run logs out first)
+     GET  /logins/:client    -> the client's portal logins: user IDs, TAN, and whether a password is saved (never a password)
+     POST /logins/:client    -> { kind: gst|it|ittan|traces, user, pass?, clearPass?, tan?, name? } save one portal's login
+     POST /logins/:client/remove -> forget all of the client's logins on this computer
    Start it with "Start portal helper.cmd" (Windows) or: npm install && npm start */
 import http from 'node:http';
 import fs from 'node:fs';
 import { Run, downloadsRoot } from './runner.js';
+import * as Logins from './logins.js';
 
-const VERSION = '2.0.0';
+const VERSION = '2.1.0';
 const PORT = +process.env.PORT || 8790;
 /* Smart Auditing's site, and a copy run on this computer for testing; every other site is refused */
 const ORIGINS = [/^https:\/\/ameen14102002\.github\.io$/i, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i, ...(process.env.SA_ORIGIN ? [new RegExp('^' + process.env.SA_ORIGIN.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i')] : [])];
@@ -39,7 +43,7 @@ const server = http.createServer(async (req, res) => {
   }
   const url = new URL(req.url, 'http://127.0.0.1'), parts = url.pathname.split('/').filter(Boolean);
   try {
-    if (req.method === 'GET' && url.pathname === '/health') return send(res, 200, { ok: true, service: 'smart-auditing-portal-helper', version: VERSION, busy: !!(current && current.status === 'running'), folder: downloadsRoot() });
+    if (req.method === 'GET' && url.pathname === '/health') return send(res, 200, { ok: true, service: 'smart-auditing-portal-helper', version: VERSION, logins: true, encrypt: Logins.canEncrypt(), busy: !!(current && current.status === 'running'), folder: downloadsRoot() });
     if (req.method === 'POST' && url.pathname === '/fetch') {
       if (current && current.status === 'running') return send(res, 409, { error: 'A portal run is already open (' + current.co + '). Finish or stop it first.', id: current.id });
       const run = new Run(await readBody(req), () => {});
@@ -48,6 +52,12 @@ const server = http.createServer(async (req, res) => {
       run.start();
       console.log(new Date().toLocaleTimeString(), 'run', run.id, run.co, run.items.length, 'returns', run.tds ? '+ TDS (' + run.tds + ')' : '');
       return send(res, 200, { id: run.id });
+    }
+    if (parts[0] === 'logins' && parts[1]) {
+      const cid = decodeURIComponent(parts[1]);
+      if (req.method === 'GET' && parts.length === 2) return send(res, 200, Logins.list(cid));
+      if (req.method === 'POST' && parts[2] === 'remove') { Logins.removeClient(cid); return send(res, 200, Logins.list(cid)); }
+      if (req.method === 'POST' && parts.length === 2) return send(res, 200, Logins.set(cid, await readBody(req)));
     }
     const run = parts[1] && runs.get(parts[1]);
     if (parts[0] === 'status' && req.method === 'GET') return run ? send(res, 200, run.view()) : send(res, 404, { error: 'No such run (the helper may have been restarted).' });
