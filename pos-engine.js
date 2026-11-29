@@ -64,29 +64,32 @@
     canara: { n: 'Canara Bank', rx: /canara/i, cycle: 'T1', days: 'bank', note: 'Next banking day.' },
     bob: { n: 'Bank of Baroda', rx: /baroda|\bbob\b/i, cycle: 'T1', days: 'bank', note: 'Next banking day.' },
     pine: { n: 'Pine Labs', rx: /pine ?labs|plutus/i, cycle: 'T1', days: 'bank', note: 'Next business day; weekend settlement and same-day are options at a fee shown in the MPR summary.' },
-    paytm: { n: 'Paytm', rx: /paytm|one97/i, cycle: 'T1', days: '365', note: 'Money collected till midnight is paid the next day (T+N calendar days, usually T+1; bank holidays can extend it); instant and same-day settlement are options; net of charges and refunds.' },
+    paytm: { n: 'Paytm', rx: /paytm|one97/i, cycle: 'T1', days: '365', note: 'Money collected till midnight is paid the next day (T+N calendar days, usually T+1; bank holidays can extend it); instant and same-day settlement are options; net of charges and refunds. Paid by NEFT from its nodal / escrow account (Axis Bank since Feb 2024): the narration names One97 / Paytm; the UTR is in the settlement report.' },
     phonepe: { n: 'PhonePe', rx: /phone ?pe/i, cycle: 'T1', days: 'bank', note: 'Daily settlement by 8 am the next day; not on Sundays, 2nd and 4th Saturdays and bank holidays; "Settle Now" early settlements (up to hourly) come as extra credits; net of commission and refunds.' },
     gpay: { n: 'Google Pay for Business', rx: /g ?pay|google ?pay/i, cycle: 'INST', days: '365', note: 'Instant (each payment) or daily (one lump sum after midnight, in the next morning\'s statement); "Settle now" batches; credits carry a Settlement ID.' },
     bharatpe: { n: 'BharatPe', rx: /bharat ?pe|resilient/i, cycle: 'T1', days: '365', note: 'Day-end auto settlement or on demand; money kept in a BharatPe balance is not in the bank until withdrawn.' },
-    razorpay: { n: 'Razorpay', rx: /razorpay/i, cycle: 'T2', days: 'bank', note: 'T+2 working days by default (T+7 international); instant settlements on demand for a fee; net of fees and GST.' },
+    razorpay: { n: 'Razorpay', rx: /razorpay/i, cycle: 'T2', days: 'bank', note: 'T+2 working days by default (T+7 international); instant settlements on demand for a fee; net of fees and GST. NEFT from the nodal account; Smart Settlements above ₹5 lakh come as one RTGS credit.' },
     cashfree: { n: 'Cashfree', rx: /cashfree/i, cycle: 'T1', days: 'bank', note: 'T+1 bank working days by default; T+0 and instant options; Auto Collect can settle 365 days.' },
-    payu: { n: 'PayU', rx: /\bpayu\b/i, cycle: 'T2', days: 'bank', note: 'Usually T+2 working days; set as in the agreement.' },
+    payu: { n: 'PayU', rx: /\bpayu\b/i, cycle: 'T2', days: 'bank', note: 'Usually T+2 working days; one NEFT a batch blending card, UPI and BNPL, net of MDR and GST (narration like "NEFT CR … PAYU SETTLEMENT").' },
     mswipe: { n: 'Mswipe', rx: /mswipe/i, cycle: 'T1', days: 'bank', note: 'Next banking day.' },
     ezetap: { n: 'Ezetap / Razorpay POS', rx: /ezetap|razorpay pos/i, cycle: 'T1', days: 'bank', note: 'Next banking day.' },
     worldline: { n: 'Worldline', rx: /worldline|ingenico/i, cycle: 'T1', days: 'bank', note: 'Next banking day.' },
     amex: { n: 'American Express', rx: /amex|american express/i, cycle: 'T2', days: 'bank', note: 'Amex acquires its own cards and pays net of its discount rate, on the cycle in the agreement.' },
     other: { n: 'Other', rx: /$^/, cycle: 'T1', days: 'bank', note: 'Set the cycle from the agreement.' }
   };
-  const acqOf = name => { for (const [k, a] of Object.entries(ACQ)) if (a.rx.test(name)) return k; return 'other'; };
+  /* the aggregator named in a narration wins over the bank that carried the money (a Razorpay or Paytm payout names their nodal
+     bank too: "UTIB…", "AXISCN…") */
+  const AGG_FIRST = ['paytm', 'phonepe', 'razorpay', 'cashfree', 'payu', 'pine', 'bharatpe', 'mswipe', 'ezetap', 'worldline', 'gpay', 'amex'];
+  const acqOf = name => { for (const k of AGG_FIRST) if (ACQ[k] && ACQ[k].rx.test(name)) return k; for (const [k, a] of Object.entries(ACQ)) if (!AGG_FIRST.includes(k) && a.rx.test(name)) return k; return 'other'; };
   /* words that find the channel's credits in the bank statement; settlement credits nearly always carry one of the generic ones */
   const GENERIC = 'settl|\\bpos\\b|mpos|\\bedc\\b|merchant|\\bmid\\b|\\btid\\b|card|\\bupi\\b|batch';
   /* the words of each kind: a UPI credit says UPI / VPA / QR, a card credit says POS / EDC / CARD / TID; a mixed acquirer may say either */
   const KIND_WORDS = { upi: 'settl|\\bupi\\b|\\bvpa\\b|\\bqr\\b|collect|merchant|batch', card: 'settl|\\bpos\\b|mpos|\\bedc\\b|card|\\btid\\b|\\bmid\\b|merchant|batch', amex: 'amex|american express|settl', wallet: 'wallet|settl|merchant', mixed: GENERIC };
-  const BRAND = { cashfree: 'cashfree', payu: 'payu', ezetap: 'ezetap', worldline: 'worldline', hdfc: 'hdfc', icici: 'icici|eazypay', sbi: 'sbi', axis: 'axis', kotak: 'kotak|kmbl', yes: 'yes ?bank', idfc: 'idfc', indus: 'indusind', canara: 'canara', bob: 'baroda|bob', pine: 'pine|plutus', paytm: 'paytm|one97', phonepe: 'phonepe', razorpay: 'razorpay', mswipe: 'mswipe', bharatpe: 'bharatpe|resilient', gpay: 'google', amex: 'amex|american express', other: '' };
+  const BRAND = { direct: 'upi', cashfree: 'cashfree', payu: 'payu', ezetap: 'ezetap', worldline: 'worldline', hdfc: 'hdfc', icici: 'icici|eazypay', sbi: 'sbi', axis: 'axis', kotak: 'kotak|kmbl', yes: 'yes ?bank', idfc: 'idfc', indus: 'indusind', canara: 'canara', bob: 'baroda|bob', pine: 'pine|plutus', paytm: 'paytm|one97', phonepe: 'phonepe', razorpay: 'razorpay', mswipe: 'mswipe', bharatpe: 'bharatpe|resilient', gpay: 'google', amex: 'amex|american express', other: '' };
   function defaultChannel(name, kind0) {
     const kind = kind0 || kindOf(name) || 'card', acq = acqOf(name), A = ACQ[acq];
     return { name, kind, acq, cycle: kind === 'upi' && acq === 'gpay' ? 'INST' : A.cycle, days: A.days, model: 'auto', words: [BRAND[acq], KIND_WORDS[kind] || GENERIC].filter(Boolean).join('|'),
-      rates: { credit: kind === 'amex' ? 2.5 : 1.8, intl: 3, debit: null, amex: 2.5, wallet: 1.5 }, mix: null };
+      rates: { credit: kind === 'amex' ? 2.5 : 1.8, intl: 3, debit: null, amex: 2.5, wallet: kind === 'upi' ? 1.1 : 1.5 }, mix: null };
   }
 
   /* ---------- the merchant discount rate ---------- */
@@ -180,7 +183,7 @@
     const ci = { td: c(/^(txn|tran|transaction|trans|sale) ?(date|dt)/, 'transaction date', 'txn date', /^date$/), sd: c(/settle(ment)? ?(date|dt)/, 'payout date', 'credit date', 'value date', 'paid date'),
       gross: c(/^(gross|txn|tran|transaction|sale|original) ?(amount|amt|value)/, 'gross', /^amount$/, 'amount'), mdr: c(/^mdr|commission|merchant discount|msf|^charges?$|^fee/, 'mdr', 'commission', 'charge', 'fee'),
       gst: c(/^(gst|igst|service tax|tax)( amount| on mdr)?$/, 'gst', 'tax'), net: c(/^net|settled amount|settlement amount|payable|credited amount|net amount/, 'net'),
-      type: c('card type', 'card variant', 'scheme', 'network', 'card brand', 'product', 'payment mode', 'instrument', 'pay mode', 'card category'), tid: c(/^tid$|terminal/, 'tid'), rrn: c('rrn', 'approval', 'auth code', 'utr', 'reference'), mid: c(/^mid$|merchant id/) };
+      type: c('card type', 'card variant', 'scheme', 'network', 'card brand', 'product', 'payment mode', 'instrument', 'pay mode', 'card category'), tid: c(/^tid$|terminal/, 'tid'), rrn: c('rrn', 'approval', 'auth code', 'reference'), utr: c(/^utr|settlement utr|bank ref|bank reference|neft ref|payout ref/), mid: c(/^mid$|merchant id/) };
     if (ci.td < 0) ci.td = col(H.H, 'date');
     const out = [];
     for (const r of rows.slice(H.h + 1)) {
@@ -189,7 +192,7 @@
       const neg = numOf(r[ci.gross]) < 0 || /refund|reversal|void|chargeback/i.test(String(r[ci.type] || '') + ' ' + String(r[ci.rrn] || ''));
       const mdr = ci.mdr >= 0 ? Math.abs(numOf(r[ci.mdr])) : null, gst = ci.gst >= 0 && ci.gst !== ci.mdr ? Math.abs(numOf(r[ci.gst])) : null;
       const net = ci.net >= 0 ? Math.abs(numOf(r[ci.net])) : (mdr != null ? R2(gross - mdr - (gst || 0)) : null);
-      out.push({ td, sd: ci.sd >= 0 ? ymdOf(r[ci.sd]) : '', gross: R2(gross), mdr: mdr != null ? R2(mdr) : null, gst: gst != null ? R2(gst) : null, net: net != null ? R2(net) : null, type: ci.type >= 0 ? String(r[ci.type] || '').trim() : '', tid: ci.tid >= 0 ? String(r[ci.tid] || '').trim() : '', rrn: ci.rrn >= 0 ? String(r[ci.rrn] || '').trim() : '', neg });
+      out.push({ td, sd: ci.sd >= 0 ? ymdOf(r[ci.sd]) : '', gross: R2(gross), mdr: mdr != null ? R2(mdr) : null, gst: gst != null ? R2(gst) : null, net: net != null ? R2(net) : null, type: ci.type >= 0 ? String(r[ci.type] || '').trim() : '', tid: ci.tid >= 0 ? String(r[ci.tid] || '').trim() : '', rrn: ci.rrn >= 0 ? String(r[ci.rrn] || '').trim() : '', utr: ci.utr >= 0 ? String(r[ci.utr] || '').trim() : '', neg });
     }
     if (!out.length) throw new Error('The settlement report has a header but no transactions.');
     return out;
@@ -328,8 +331,14 @@
           if (!t.neg && t.mdr != null) { const c = chargeOf(t.type, t.gross, ch, prof, t.td); mdrM += t.mdr; if (c) { mdrCalc += c.mdr; if (t.mdr > c.mdr + 0.5) over.push({ ...t, calc: c.mdr, k: c.k }); } else unk++; } }
         const dayDiff = []; const allD = new Set([...Object.keys(byTd), ...dayRows.map(x => x.d)]);
         for (const d of [...allD].sort()) { const b = dayRows.find(x => x.d === d)?.gross || 0, m = byTd[d] || 0; if (Math.abs(b - m) > tolAbs) dayDiff.push({ d, books: b, mpr: m, diff: R2(m - b) }); }
-        const bySd = {}; for (const t of M) if (t.sd && t.net != null) bySd[t.sd] = R2((bySd[t.sd] || 0) + (t.neg ? -1 : 1) * t.net);
-        const payDiff = []; for (const [sd, n] of Object.entries(bySd).sort()) { const L = cand.filter(b => b.d === sd), got = R2(L.reduce((t, b) => t + b.cr, 0)); if (Math.abs(got - n) > tolAbs) { const S = subsets(L, n - tolAbs, n + tolAbs, n); if (!S) payDiff.push({ sd, mpr: n, bank: got, diff: R2(got - n) }); } }
+        /* each payout: first by its UTR in the bank narration, then by the exact net amount within two days, then by the day's total */
+        const byU = {}; for (const t of M) if (t.utr && t.net != null) { const u = byU[t.utr] = byU[t.utr] || { sd: t.sd, n: 0 }; u.n = R2(u.n + (t.neg ? -1 : 1) * t.net); }
+        const payDiff = [], seenU = new Set();
+        for (const [u, x] of Object.entries(byU)) { const hit = bank.find(b => b.cr > 0 && (String(b.nar) + ' ' + String(b.ref || '')).replace(/\s/g, '').includes(u.replace(/\s/g, '')));
+          if (hit) { seenU.add(u); if (Math.abs(hit.cr - x.n) > tolAbs) payDiff.push({ sd: x.sd || hit.d, mpr: x.n, bank: hit.cr, diff: R2(hit.cr - x.n), utr: u }); }
+          else { const near = bank.find(b => b.cr > 0 && Math.abs(b.cr - x.n) <= tolAbs && x.sd && Math.abs(Date.parse(b.d) - Date.parse(x.sd)) <= 2 * DAY); if (near) seenU.add(u); else payDiff.push({ sd: x.sd, mpr: x.n, bank: 0, diff: R2(-x.n), utr: u }); } }
+        const bySd = {}; for (const t of M) if (t.sd && t.net != null && !(t.utr && byU[t.utr])) bySd[t.sd] = R2((bySd[t.sd] || 0) + (t.neg ? -1 : 1) * t.net);
+        for (const [sd, n] of Object.entries(bySd).sort()) { const L = cand.filter(b => b.d === sd), got = R2(L.reduce((t, b) => t + b.cr, 0)); if (Math.abs(got - n) > tolAbs) { const S = subsets(L, n - tolAbs, n + tolAbs, n); if (!S) payDiff.push({ sd, mpr: n, bank: got, diff: R2(got - n) }); } }
         mc = { n: M.length, mdr: R2(mdrM), calc: R2(mdrCalc), over, unknown: unk, dayDiff, payDiff, rupayCharged: over.filter(x => x.k === 'rupay') };
       }
       out.push({ ch, rows, orphan, oCand, mc, months, sum: {
@@ -383,13 +392,19 @@
      taken back to the sale days it pays for (the reverse of the settlement cycle), grossed up by the charges allowed, and set against
      the books of those days: total sales, cash sales, sales to a bank ledger and the POS / UPI ledgers if there are any. */
   const SETTLE_RX = /settl|mpos|\bpos\b|\bedc\b|merchant|\bmid\b|\btid\b|batch|card|\bupi\b|phone ?pe|paytm|one97|bharat ?pe|resilient|razorpay|pine ?labs|plutus|cashfree|payu|mswipe|ezetap|worldline|google|g ?pay|amex|american express/i;
-  const NOT_SETTLE = /cash dep|by cash|\bcdm\b|cash deposit|self|loan|interest|refund of|reversal|neft.*salary|rtgs|chq dep|clg|clearing|dividend|tax refund/i;
+  /* NPCI UPI Circular 43: a UPI payment straight into the account reads "UPI/CR/<ref>/<payer>/<bank>/<vpa>/<note>" (bank QR, or an
+     app set to instant settlement): each one is a payment, not a batch. Aggregators pay from their nodal / escrow account by NEFT, and
+     large batches by RTGS (Razorpay Smart Settlements above ₹5 lakh), naming themselves in the narration. */
+  const AGG_RX = /one97|paytm|phone ?pe|razorpay|payu|cashfree|pine ?labs|plutus|bharat ?pe|resilient|mswipe|ezetap|worldline|innoviti|easebuzz|juspay|ccavenue|infibeam|instamojo|google|amex|american express/i;
+  const DIRECT_UPI = /^\s*upi[\/ -]+cr\b|\bupi\/cr\//i;
+  const NOT_SETTLE = /cash dep|by cash|\bcdm\b|cash deposit|\bself\b|loan|interest|refund of|reversal|salary|rtgs|chq dep|\bclg\b|clearing|dividend|tax refund|\bnach\b/i;
   function bankChannels(bank) {
     const out = {};
-    for (const [i, b] of bank.entries()) { if (!(b.cr > 0)) continue; const t = b.nar + ' ' + (b.ref || ''); if (!SETTLE_RX.test(t) || NOT_SETTLE.test(t)) continue;
-      const acq = acqOf(t), kind = /\bupi\b|\bvpa\b|\bqr\b|phone ?pe|g ?pay|google|bharat ?pe|collect/i.test(t) && !/mpos|\bpos\b|\bedc\b|card|\btid\b/i.test(t) ? 'upi' : /amex|american express/i.test(t) ? 'amex' : 'card';
-      const key = acq + '|' + kind, A = ACQ[acq];
-      const ch = out[key] = out[key] || { key, acq, kind, name: (A.n === 'Other' ? 'Other acquirer' : A.n) + (kind === 'upi' ? ' – UPI' : kind === 'amex' ? '' : ' – card'), cycle: kind === 'upi' && acq === 'gpay' ? 'INST' : A.cycle, days: A.days, credits: [] };
+    for (const [i, b] of bank.entries()) { if (!(b.cr > 0)) continue; const t = b.nar + ' ' + (b.ref || ''); if (!SETTLE_RX.test(t) && !DIRECT_UPI.test(b.nar)) continue; if (NOT_SETTLE.test(t) && !AGG_RX.test(t)) continue;
+      const direct = DIRECT_UPI.test(b.nar) && !AGG_RX.test(t) && !/settl|batch|merchant|mpos|\bpos\b/i.test(t);
+      const acq = direct ? 'other' : acqOf(t), kind = direct ? 'upi' : /\bupi\b|\bvpa\b|\bqr\b|phone ?pe|g ?pay|google|bharat ?pe|collect/i.test(t) && !/mpos|\bpos\b|\bedc\b|card|\btid\b/i.test(t) ? 'upi' : /amex|american express/i.test(t) ? 'amex' : (/one97|paytm|razorpay|payu|cashfree|juspay|easebuzz|ccavenue|instamojo|pine ?labs/i.test(t) && !/mpos|\bpos\b|\bedc\b|card|\btid\b|\bupi\b/i.test(t) ? 'mixed' : 'card');
+      const key = (direct ? 'direct' : acq) + '|' + kind, A = ACQ[acq];
+      const ch = out[key] = out[key] || { key, acq, kind, direct, name: direct ? 'UPI payments straight into the account' : (A.n === 'Other' ? 'Other acquirer' : A.n) + (kind === 'upi' ? ' – UPI' : kind === 'amex' ? '' : kind === 'mixed' ? ' – card and UPI' : ' – card'), cycle: direct || (kind === 'upi' && acq === 'gpay') ? 'INST' : A.cycle, days: direct ? '365' : A.days, credits: [] };
       ch.credits.push({ ...b, i }); }
     return Object.values(out).sort((a, b) => b.credits.length - a.credits.length);
   }

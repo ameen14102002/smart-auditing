@@ -59,7 +59,10 @@ only from billing software such as GOFRUGAL / iCube), and Tally may have no POS 
 settlement credits in the bank by narration (`bankChannels`: acquirer + card / UPI), takes each back to the sale days it pays for
 (reverse of the cycle), grosses it up by the allowed charges and sets it against the books of those days: total, cash, sales to a
 bank ledger and any POS ledgers. Results: agrees, card / UPI booked as cash, more received than sold, card / UPI under- / over-booked,
-not received. It runs whenever a bank statement is there (the whole check without POS ledgers; a check of them otherwise).
+not received. Narrations (research 29 Nov 2026): NPCI UPI Circular 43 "UPI/CR/<ref>/<payer>/<bank>/<vpa>" = a payment straight into the
+account (its own channel, same day); aggregators pay by NEFT from a nodal / escrow account and big batches by RTGS (Razorpay Smart
+Settlements above ₹5 lakh), naming themselves; the aggregator named wins over the bank that carried it (AXISCN / UTIB codes). MPR
+payouts are matched by UTR first, then exact net amount within two days, then the day's total. It runs whenever a bank statement is there (the whole check without POS ledgers; a check of them otherwise).
 Report workbook (29 Nov 2026, owner: "professional ... not like AI"): iareport.js (template) on xlpro.js (writer: composed styles,
 header / footer, print titles, links, lists, document properties). Structure per IIA Practice Guide "Audit Reports" and ICAI SIA 370:
 Cover with document control and distribution, Contents, 1 Executive summary, 2 Scope and approach, 3 Detailed observations (IA- raised,

@@ -41,3 +41,7 @@ t('bank-led: receipts more than the day\'s sales (unrecorded sales)',()=>{
 t('bank-led: a POS ledger in the books that is wrong',()=>{
   const days={'2026-11-02':{d:'2026-11-02',sales:30000,cash:10000,credit:0,ch:{'Card Sales':20000},ref:{}}};
   const R=P.bankLed({bank:[{d:'2026-11-03',nar:'MPOS SETTL HDFC',cr:9800,dr:0}],days,prof:{},chNames:['Card Sales']});assert.equal(R.rows[0].st,'Card / UPI over-booked')});
+t('bank-led: direct UPI payments (NPCI UPI/CR narration), aggregator RTGS and a NEFT from Paytm',()=>{
+  const B=P.bankChannels([{d:'2026-11-02',nar:'UPI/CR/631234567890/RAMESH K/SBIN/ramesh@okaxis/Payment',cr:450,dr:0},{d:'2026-11-02',nar:'UPI/CR/631234567891/ANITA/HDFC/anita@ybl/',cr:1200,dr:0},
+    {d:'2026-11-03',nar:'RTGS CR-UTIB0000000-RAZORPAY SOFTWARE PVT LTD-AXISCN0123',cr:620000,dr:0},{d:'2026-11-03',nar:'NEFT CR-UTIB0000000-ONE97 COMMUNICATIONS LTD-PAYTM SETTLEMENT',cr:15000,dr:0},{d:'2026-11-04',nar:'NEFT CR-SALARY ADVANCE RETURN',cr:5000,dr:0}]);
+  const k=B.map(x=>x.key+':'+x.credits.length).sort().join(',');assert.equal(k,'direct|upi:2,paytm|mixed:1,razorpay|mixed:1');const d=B.find(x=>x.direct);assert.equal(d.cycle,'INST')});
