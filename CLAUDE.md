@@ -78,3 +78,9 @@ numbers (SIA 320 evidence, 330 documentation, 350 review, 370 reporting, 390 fol
 TDS forms from tax year 2026-27 (Income-tax Rules 2026): 24Q→138, 26Q→140, 27Q→144, 27EQ→143, 16→130, 16A→131, 26AS→168, 13→128.
 GST from 1 Nov 2026 (Notification 03/2026-CT, Finance Act 2026 ss.153–155): post-supply discounts via s.34 credit note with the
 recipient's ITC reversal, no prior agreement / invoice linking; 90% provisional refunds (s.54).
+SIA file (30 Nov 2026, owner: "research and update a major thing"): siafile.js, audit tab "SIA file". SIA 120 engagement letter (ten
+components per SIA 120 Annexure 3, drafted from client + audit, printed for signature; signed before work began, report due 30 days
+after fieldwork); SIA 210 entity memo prefilled from c.bizP; SIA 240 tool register from the programme (inputs, result, anomalies raised
+or explained) plus data checks (bank running balance, vouchers balance, date range); SIA 280 red flags + risk factors + conclusion;
+SIA 290 communication log; SIA 270 / 320 / 330 flags. `siaConformance(a,c)` works out every SIA's status from the file (auditor may
+override with a reason; stored a.sia). Report: Annexure E (conformance, terms, communications, fraud) and F (tools and data).

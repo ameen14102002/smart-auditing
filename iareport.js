@@ -166,7 +166,7 @@
     const status = final ? 'Final report' : 'Draft for discussion', ver = final ? '1.0' : '0.1 (draft)', date = today(), logo = cl.length === 1 ? (typeof clogoPng === 'function' ? clogoPng(cl[0]) : null) : null;
     const hf = { l: 'Strictly private and confidential', r: cname + '  |  Internal audit report', fl: firmName() + '  |  ' + area.slice(0, 60), fr: status + '  |  ' + fmtD(date) };
     const kick = ('Internal audit report  |  ' + cname).toUpperCase();
-    const sheets = [], N = { contents: 'Contents', exec: '1 Executive summary', scope: '2 Scope and approach', obs: '3 Detailed observations', plan: '4 Action plan', annA: 'A Rating definitions', annB: 'B Documents', annC: 'C Evidence', annD: 'D Glossary' };
+    const sheets = [], N = { contents: 'Contents', exec: '1 Executive summary', scope: '2 Scope and approach', obs: '3 Detailed observations', plan: '4 Action plan', annA: 'A Rating definitions', annB: 'B Documents', annC: 'C Evidence', annD: 'D Glossary', annE: 'E SIA conformance', annF: 'F Tools and data' };
     const L = n => `'${n.replace(/'/g, "''")}'!A1`;
     const prepBy = audits.map(a => whoN(a.prepBy)).filter(Boolean)[0] || '', prepAt = audits.map(a => a.prepAt).filter(Boolean)[0] || '', revBy = audits.map(a => whoN(a.revBy)).filter(Boolean)[0] || '', revAt = audits.map(a => a.revAt).filter(Boolean)[0] || '';
     const all = [...IA, ...DA], cnt = k => all.filter(x => x.r === k).length;
@@ -317,18 +317,35 @@
     const EV = [...new Set(audits.flatMap(a => auditEvidence(a)))];
     const annC = DataSheet(N.annC, 'Annexure C.  Evidence index', kick, [{ h: '#', w: 5, k: 'c' }, { h: 'File', w: 44, k: 'b' }, { h: 'Purpose', w: 40 }, { h: 'Linked to', w: 24 }, { h: 'Received', w: 12, k: 'd' }, { h: 'By', w: 20 }, { h: 'Integrity (SHA-256, first 16)', w: 22 }],
       EV.map((e, i) => [i + 1, e.name || '', e.purpose || '', e.item != null ? 'Checklist step ' + (+e.item + 1) : (procs.find(p => p.ev.includes(e))?.wp || ''), (e.uploadedAt || '').slice(0, 10), e.uploadedBy || '', (e.sha256 || '').slice(0, 16)]), { hf, tab: '7F7F7F', sub: 'Files held on the audit file.', empty: 'No files are held on the audit file.' });
+    /* Annexure E: conformance with the Standards on Internal Audit; Annexure F: tools and data relied on (SIA 240) */
+    let annE = null, annF = null;
+    if (typeof siaConformance === 'function' && audits.length === 1) {
+      const a1 = audits[0], X = siaConformance(a1, c0), s1 = a1.sia || {}, L1 = s1.letter || {};
+      annE = Page(N.annE, { hf, tab: '7F7F7F' }); annE.head(kick, 'Annexure E.  Conformance with SIAs', logo);
+      annE.para('Standards on Internal Audit issued by ICAI, compendium of February 2026 (applicable from 1 April 2026). The status of each standard is drawn from the audit file.', ST.note);
+      const SC = { met: ['C6EFCE', '006100', 'Met'], part: ['FFEB9C', '9C5700', 'Partly met'], open: ['FFC7CE', '9C0006', 'Not yet'], na: ['F2F2F2', '595959', 'Not applicable'], firm: ['F2F2F2', '595959', 'Firm level'] };
+      annE.table([{ h: 'Standard', span: 2, k: 'b' }, { h: 'Title', span: 4 }, { h: 'Status', span: 2, k: 'c' }, { h: 'Evidence in the audit file', span: 4 }],
+        SIA_LIST.map(([k, n]) => { const [st, why] = X.R[k] || ['open', '']; const z = SC[st]; return [k, n, { v: z[2], st: { font: { b: true, sz: 9, c: z[1] }, fill: z[0], al: { h: 'center', v: 'center' } } }, why]; }));
+      if (L1.signed || L1.approver) { annE.h2('Terms of engagement (SIA 120)'); annE.kv([['Engagement letter', (L1.date ? 'Dated ' + fmtD(L1.date) : '—') + (L1.signed ? '; signed and returned on ' + fmtD(L1.signed) : '; not yet signed')], ['Approved by', [L1.approver, L1.authority].filter(Boolean).join(', ') || '—'], ['Engagement partner', L1.partner || '—'], ['Fieldwork', (L1.fwFrom ? fmtD(L1.fwFrom) : '—') + ' to ' + (L1.fwTo ? fmtD(L1.fwTo) : a1.due ? fmtD(a1.due) : '—')]], 3); }
+      if ((s1.comms || []).length) { annE.h2('Communications with management (SIA 290)'); annE.table([{ h: 'Date', span: 2, k: 'd' }, { h: 'Type', span: 3 }, { h: 'With', span: 3 }, { h: 'Matters', span: 4 }], s1.comms.map(x => [x.d, x.type, x.with || '', x.notes || ''])); }
+      if (s1.fraud?.done) { annE.h2('Consideration of irregularities and fraud (SIA 280)'); annE.para((s1.fraud.concl || 'Concluded') + ' (recorded on ' + fmtD(s1.fraud.done) + ').'); }
+      annF = DataSheet(N.annF, 'Annexure F.  Tools and data (SIA 240)', kick,
+        [{ h: 'Tool / procedure', w: 30, k: 'b' }, { h: 'Purpose', w: 44 }, { h: 'Inputs', w: 40 }, { h: 'Result', w: 34 }, { h: 'Anomalies flagged', w: 11, k: 'n' }, { h: 'Raised as observations', w: 12, k: 'n' }, { h: 'Others: how dealt with', w: 36 }],
+        X.tools.map(t => [t.name, t.purpose, t.inputs, t.status, t.flags, t.raised, t.flags > t.raised ? (t.expl || 'Open: to be investigated') : '']).concat(X.checks.map(k => ['Data check: ' + k.src, k.what, k.range || '', k.fail ? k.fail + ' break(s): ' + k.ex.join('; ') : 'Passed (' + (k.n || 0).toLocaleString('en-IN') + ' lines)', '', '', ''])),
+        { hf, tab: '7F7F7F', sub: (s1.toolsLimit ? 'Limitations: ' + s1.toolsLimit : 'Every data tool the audit relied on, its inputs and outputs, and the checks of the data itself.'), empty: 'No data tool was relied on.' });
+    }
     const annD = Page(N.annD, { hf, tab: '7F7F7F' }); annD.head(kick, 'Annexure D.  Glossary', logo);
     annD.table([{ h: 'Term', span: 3, k: 'b' }, { h: 'Meaning', span: 9 }], (typeof GLOSS !== 'undefined' ? GLOSS : []).map(([a, b]) => [a, b]));
 
     /* ===== Contents (after the names are known) ===== */
     const con = Page(N.contents, { hf, tab: '1F3864' }); con.head(kick, 'Contents', logo);
     {
-      const rows = [['', 'Cover and document control', 'Cover'], ['1', 'Executive summary', N.exec], ['2', 'Scope and approach', N.scope], ['3', 'Detailed observations', N.obs], ['4', 'Management action plan', N.plan], ...wpAll.filter(s => /^WP\d+ /.test(s.name)).map(s => ['5.' + s.name.match(/^WP(\d+)/)[1], 'Working paper: ' + s.name.replace(/^WP\d+ /, ''), s.name]), ['A', 'Rating definitions', N.annA], ['B', 'Documents and data sources', N.annB], ['C', 'Evidence index', N.annC], ['D', 'Glossary', N.annD]];
+      const rows = [['', 'Cover and document control', 'Cover'], ['1', 'Executive summary', N.exec], ['2', 'Scope and approach', N.scope], ['3', 'Detailed observations', N.obs], ['4', 'Management action plan', N.plan], ...wpAll.filter(s => /^WP\d+ /.test(s.name)).map(s => ['5.' + s.name.match(/^WP(\d+)/)[1], 'Working paper: ' + s.name.replace(/^WP\d+ /, ''), s.name]), ['A', 'Rating definitions', N.annA], ['B', 'Documents and data sources', N.annB], ['C', 'Evidence index', N.annC], ['D', 'Glossary', N.annD], ...(annE ? [['E', 'Conformance with the Standards on Internal Audit', N.annE], ['F', 'Tools and data relied on (SIA 240)', N.annF]] : [])];
       con.table([{ h: 'Section', span: 2, k: 'c' }, { h: 'Title', span: 7, k: 'b' }, { h: 'Sheet', span: 3 }], rows.map(x => Object.assign(x, { links: [null, L(x[2]), L(x[2])] })));
       con.gap(1, 10); con.para('Supporting schedules to each working paper follow it, numbered WP n.1, n.2 and so on. Every table in the schedules can be filtered; headings repeat on each printed page.', ST.note);
     }
 
-    sheets.push(con.out(), exec.out(), scope.out(), obsP.out(), plan, ...wpAll, annA.out(), annB, annC, annD.out());
+    sheets.push(con.out(), exec.out(), scope.out(), obsP.out(), plan, ...wpAll, annA.out(), annB, annC, annD.out(), ...(annE ? [annE.out(), annF] : []));
     return { sheets, props: { title: 'Internal audit report – ' + cname, subject: area, author: firmName(), company: firmName(), keywords: 'internal audit; ' + periods, category: status } };
   }
 
