@@ -22,6 +22,10 @@
      Per user: vouchers by type, amounts, changes made. Flags one person passing both the bill and its payment (Purchase + Payment),
      or both the sale and its collection (Sales + Receipt), on the same party; one person entering nearly everything (no segregation
      possible); occasional users (a handful of entries, often an owner or administrator) whose payments and journals are listed.
+   8 Reversals and cut-off (SIA 280, revenue and expense in the right period): a voucher undone by a later one with the same ledgers and
+     amounts on opposite sides, or a sale cancelled by a credit note / sales return to the same party for the same amount, within 45
+     days. Those that cross a month end (entered in the last 7 days, undone the next month) are the classic way to dress up a month or
+     year: sales booked to meet a target and taken back after.
    Results are facts for the auditor to follow up, not conclusions. */
 (function (root) {
   const R2 = n => Math.round(n * 100) / 100;
@@ -143,10 +147,27 @@
     const rare = []; if (list.length > 1) for (const x of list) if (x.n <= 20 && x.share < 2) for (const v of W) if (v[5].by === x.user && /payment|journal|contra/i.test(v[1])) rare.push({ user: x.user, d: v[0], vt: v[1], no: v[2], amt: R2(amtOf(v)), party: partyOf(v), nar: v[3] });
     return { usable: true, n: W.length, list, pairs, rare, single: list.length === 1 || list[0].share >= 95 };
   }
+  /* 8 reversals across period ends */
+  function reversals(V, days = 45) {
+    const DAY = 864e5, t = d => Date.parse(d), sig = (v, neg) => { const m = {}; for (const [l, dr, a] of v[4]) m[l] = (m[l] || 0) + (dr ? a : -a) * (neg ? -1 : 1); return Object.keys(m).sort().map(l => l + ':' + Math.round(m[l] * 100)).join('|'); };
+    const eom = d => { const x = new Date(d + 'T00:00:00Z'); const last = new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 0)).getUTCDate(); return last - x.getUTCDate() < 7; };
+    const idx = {}, used = new Set(), list = [];
+    V.forEach((v, i) => { const k = sig(v, false); if (!k) return; (idx[k] = idx[k] || []).push(i); });
+    V.forEach((v, i) => { if (used.has(i) || amtOf(v) < 1000) return; const L = idx[sig(v, true)] || [];
+      const j = L.find(j => j !== i && !used.has(j) && t(V[j][0]) >= t(v[0]) && t(V[j][0]) - t(v[0]) <= days * DAY && (V[j][0] > v[0] || j > i)); if (j == null) return;
+      used.add(i); used.add(j); const r = V[j]; list.push({ kind: 'Same entry reversed', d: v[0], vt: v[1], no: v[2], d2: r[0], vt2: r[1], no2: r[2], amt: R2(amtOf(v)), party: partyOf(v), cross: v[0].slice(0, 7) !== r[0].slice(0, 7) && eom(v[0]), year: v[0].slice(5, 7) === '03' && r[0].slice(5, 7) === '04' }); });
+    /* sale then credit note / return to the same party, same amount */
+    const pD = v => (v[4].find(e => e[1] && !isCash(e[0]) && !isBank(e[0]) && !/gst|tds|tcs|round|cess/i.test(e[0])) || [''])[0], pC = v => (v[4].find(e => !e[1] && !isCash(e[0]) && !isBank(e[0]) && !/gst|tds|tcs|round|cess/i.test(e[0])) || [''])[0];
+    const cn = {}; V.forEach((v, j) => { if (/credit note|sales return|rejection in/i.test(v[1]) && !used.has(j)) { const k = pC(v) + '|' + R2(amtOf(v)); (cn[k] = cn[k] || []).push(j); } });
+    V.forEach((v, i) => { if (!/^sales|sales$|\bsales\b/i.test(v[1]) || /return/i.test(v[1]) || used.has(i) || amtOf(v) < 1000) return; const L = cn[pD(v) + '|' + R2(amtOf(v))] || [];
+      const j = L.find(j => !used.has(j) && t(V[j][0]) >= t(v[0]) && t(V[j][0]) - t(v[0]) <= days * DAY); if (j == null) return;
+      used.add(i); used.add(j); const r = V[j]; list.push({ kind: 'Sale cancelled by credit note', d: v[0], vt: v[1], no: v[2], d2: r[0], vt2: r[1], no2: r[2], amt: R2(amtOf(v)), party: pD(v), cross: v[0].slice(0, 7) !== r[0].slice(0, 7) && eom(v[0]), year: v[0].slice(5, 7) === '03' && r[0].slice(5, 7) === '04' }); });
+    return list.sort((a, b) => (b.year - a.year) || (b.cross - a.cross) || b.amt - a.amt);
+  }
   function run(V, opt = {}) {
     return { n: V.length, from: V[0]?.[0] || '', to: V[V.length - 1]?.[0] || '', gaps: gaps(V, opt.cancelled), dup: duplicates(V), back: backdated(V, opt.lagDays || 7),
-      ben: benford(V.filter(v => /payment|journal|purchase/i.test(v[1])).map(amtOf)), lim: limits(V), ed: edits(V), us: users(V) };
+      ben: benford(V.filter(v => /payment|journal|purchase/i.test(v[1])).map(amtOf)), lim: limits(V), ed: edits(V), us: users(V), rev: reversals(V) };
   }
-  const api = { run, gaps, duplicates, backdated, benford, limits, edits, users, seriesOf, BEN };
+  const api = { run, gaps, duplicates, backdated, benford, limits, edits, users, reversals, seriesOf, BEN };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DINT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

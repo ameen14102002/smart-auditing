@@ -37,3 +37,8 @@ test('who entered what: bill and payment by one person, occasional users, one pe
   const R=D.users(V);assert.equal(R.usable,true);assert.equal(R.pairs.length,1);assert.equal(R.pairs[0].party,'Mehta & Co');assert.equal(R.rare.length,1);assert.equal(R.rare[0].user,'admin');assert.equal(R.single,false);
   const S=V.map(x=>{const y=[...x];y[5]={...x[5],by:'one'};return y});assert.equal(D.users(S).single,true);
   assert.equal(D.users(V.map(x=>[...x.slice(0,5),0])).usable,false)});
+test('reversals: same entry undone after a month end, sale cancelled by a credit note, ordinary pairs not matched',()=>{
+  const V=[['2026-03-29','Sales','S/90','',[['Kiran Stores',1,500000],['Sales',0,500000]],0],['2026-04-03','Journal','J/1','',[['Sales',1,500000],['Kiran Stores',0,500000]],0],
+    ['2026-05-10','Sales','S/91','',[['Asha Mart',1,80000],['Sales',0,80000]],0],['2026-05-20','Credit Note','CN/4','',[['Sales Returns',1,80000],['Asha Mart',0,80000]],0],
+    ['2026-05-11','Payment','P/1','',[['Rent',1,40000],['HDFC Bank',0,40000]],0],['2026-06-11','Payment','P/2','',[['Rent',1,40000],['HDFC Bank',0,40000]],0]];
+  const R=D.reversals(V);assert.equal(R.length,2);assert.equal(R[0].year,true);assert.equal(R[0].cross,true);assert.equal(R[1].kind,'Sale cancelled by credit note');assert.equal(R[1].cross,false)});

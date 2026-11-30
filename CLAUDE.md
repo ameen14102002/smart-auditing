@@ -94,4 +94,6 @@ vouchers created after them (changed later), how late (after entries dated up to
 sweeps of 5+ of one type with consecutive ALTERIDs (renumbering / bulk change) kept apart; for companies it points to TallyPrime Edit Log
 (Companies (Accounts) Rules r.3(1)). Who entered what (SIA 140): `users(V)` from ENTEREDBY: entries per user, one user passing both the bill and
 its payment or the sale and its collection for one party (party = credit side of a bill, debit side of a payment), one person entering
-≥95%, and payments / journals by occasional users (≤20 entries, <2%). Shown as SIA 240 data checks with details; findings feed SIA 280 red flags and Annexure F.
+≥95%, and payments / journals by occasional users (≤20 entries, <2%). Reversals (SIA 280 cut-off): `reversals(V)`: an entry undone by a later one
+(same ledgers and amounts, opposite sides) or a sale cancelled by a credit note / sales return to the same party for the same amount,
+within 45 days; flagged when entered in a month's last 7 days and undone the next month (year end: March → April). Shown as SIA 240 data checks with details; findings feed SIA 280 red flags and Annexure F.
