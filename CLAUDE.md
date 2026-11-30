@@ -99,3 +99,6 @@ its payment or the sale and its collection for one party (party = credit side of
 within 45 days; flagged when entered in a month's last 7 days and undone the next month (year end: March → April). Payees (SIA 280): `payees(V)`: suppliers paid ≥₹50,000 with no bill
 booked in the period, and one-off parties (≤3 entries) billed and paid ≥₹1 lakh within 3 days; customers and expense / tax / salary /
 loan ledgers (NOTPARTY) left out. Shown as SIA 240 data checks with details; findings feed SIA 280 red flags and Annexure F.
+Each data check with findings has "Raise observation" (siafile `raiseFromCheck`: title, criteria, effect, recommendation from `DOBS` by
+check key, condition from its findings; observation carries `dck`) or a "why not raised" note (a.sia.dexpl); SIA 240 stays part-met
+while a check's findings are neither raised nor explained.

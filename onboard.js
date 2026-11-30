@@ -455,7 +455,7 @@ async function onboardApply(){
   let n=0;
   for(const f of F){
     if(f.rating==='L')continue;
-    await put('observations',nid(),{id:nid(),clientId:cid,auditId:'',title:f.title,rating:f.rating,
+    const oid=nid();await put('observations',oid,{id:oid,clientId:cid,auditId:'',title:f.title,rating:f.rating,
       status:'Open',condition:f.plain,criteria:'Books and vouchers should support every entry and cover every period.',
       cause:f.why,effect:'If left untested: '+f.why,rec:'Cover in the first roadmap slot: '+f.title,
       response:'',owner:'',due:'',amount:0,evidence:[],createdAt:new Date().toISOString(),fromOnboard:true});n++}
