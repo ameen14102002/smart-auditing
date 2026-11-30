@@ -26,6 +26,9 @@
      amounts on opposite sides, or a sale cancelled by a credit note / sales return to the same party for the same amount, within 45
      days. Those that cross a month end (entered in the last 7 days, undone the next month) are the classic way to dress up a month or
      year: sales booked to meet a target and taken back after.
+   9 Payees worth a look (SIA 280, fictitious suppliers): parties paid ₹50,000 or more in the period with no bill booked to them in it
+     (an opening balance may explain it), and one-off parties (at most 3 entries) billed and paid ₹1 lakh or more within 3 days.
+     Expense, tax, salary, loan, capital and bank ledgers are left out: they are paid without a bill as a matter of course.
    Results are facts for the auditor to follow up, not conclusions. */
 (function (root) {
   const R2 = n => Math.round(n * 100) / 100;
@@ -164,10 +167,27 @@
       used.add(i); used.add(j); const r = V[j]; list.push({ kind: 'Sale cancelled by credit note', d: v[0], vt: v[1], no: v[2], d2: r[0], vt2: r[1], no2: r[2], amt: R2(amtOf(v)), party: pD(v), cross: v[0].slice(0, 7) !== r[0].slice(0, 7) && eom(v[0]), year: v[0].slice(5, 7) === '03' && r[0].slice(5, 7) === '04' }); });
     return list.sort((a, b) => (b.year - a.year) || (b.cross - a.cross) || b.amt - a.amt);
   }
+  /* 9 payees */
+  const NOTPARTY = /salar|wage|rent|electric|telephone|tax|gst|tds|tcs|cess|duty|interest|loan|capital|drawing|director|partner|bonus|pf|esi|provident|insurance|expense|charges|fees|commission|freight|petty|suspense|advance tax|income tax|profit|round/i;
+  function payees(V) {
+    const P = {}, DAY = 864e5;
+    for (const v of V) { const pay = /payment/i.test(v[1]), bill = /purchase|journal|debit note/i.test(v[1]) && !pay;
+      for (const [l, dr, a] of v[4]) { if (isCash(l) || isBank(l) || NOTPARTY.test(l)) continue;
+        if (pay && dr) { const x = P[l] = P[l] || { party: l, paid: 0, billed: 0, n: 0, first: v[0], bills: [], pays: [] }; x.paid += a; x.n++; x.pays.push([v[0], a, v[1] + ' ' + v[2]]); if (v[0] < x.first) x.first = v[0]; }
+        else if (bill && !dr && /purchase/i.test(v[1]) || (bill && !dr && P[l])) { const x = P[l] = P[l] || { party: l, paid: 0, billed: 0, n: 0, first: v[0], bills: [], pays: [] }; x.billed += a; x.n++; x.bills.push([v[0], a, v[1] + ' ' + v[2]]); if (v[0] < x.first) x.first = v[0]; } } }
+    const cust = new Set(); for (const v of V) if (/sales|receipt/i.test(v[1])) for (const [l] of v[4]) cust.add(l);
+    const noBill = [], quick = [];
+    for (const x of Object.values(P)) { if (cust.has(x.party)) continue;
+      if (x.paid >= 50000 && !x.billed) noBill.push({ party: x.party, paid: R2(x.paid), n: x.pays.length, first: x.pays.map(p => p[0]).sort()[0], vch: x.pays.slice(0, 4).map(p => p[2]).join(', ') });
+      if (x.n <= 3 && x.billed >= 100000 && x.paid >= 100000) { const b = x.bills.map(p => Date.parse(p[0])).sort()[0], p = x.pays.map(p => Date.parse(p[0])).sort()[0], gap = Math.round((p - b) / DAY);
+        if (gap >= 0 && gap <= 3) quick.push({ party: x.party, billed: R2(x.billed), paid: R2(x.paid), d: x.bills[0][0], gap, vch: [...x.bills, ...x.pays].map(p => p[2]).join(', ') }); }
+    }
+    return { noBill: noBill.sort((a, b) => b.paid - a.paid), quick: quick.sort((a, b) => b.paid - a.paid) };
+  }
   function run(V, opt = {}) {
     return { n: V.length, from: V[0]?.[0] || '', to: V[V.length - 1]?.[0] || '', gaps: gaps(V, opt.cancelled), dup: duplicates(V), back: backdated(V, opt.lagDays || 7),
-      ben: benford(V.filter(v => /payment|journal|purchase/i.test(v[1])).map(amtOf)), lim: limits(V), ed: edits(V), us: users(V), rev: reversals(V) };
+      ben: benford(V.filter(v => /payment|journal|purchase/i.test(v[1])).map(amtOf)), lim: limits(V), ed: edits(V), us: users(V), rev: reversals(V), pe: payees(V) };
   }
-  const api = { run, gaps, duplicates, backdated, benford, limits, edits, users, reversals, seriesOf, BEN };
+  const api = { run, gaps, duplicates, backdated, benford, limits, edits, users, reversals, payees, seriesOf, BEN };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DINT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -42,3 +42,8 @@ test('reversals: same entry undone after a month end, sale cancelled by a credit
     ['2026-05-10','Sales','S/91','',[['Asha Mart',1,80000],['Sales',0,80000]],0],['2026-05-20','Credit Note','CN/4','',[['Sales Returns',1,80000],['Asha Mart',0,80000]],0],
     ['2026-05-11','Payment','P/1','',[['Rent',1,40000],['HDFC Bank',0,40000]],0],['2026-06-11','Payment','P/2','',[['Rent',1,40000],['HDFC Bank',0,40000]],0]];
   const R=D.reversals(V);assert.equal(R.length,2);assert.equal(R[0].year,true);assert.equal(R[0].cross,true);assert.equal(R[1].kind,'Sale cancelled by credit note');assert.equal(R[1].cross,false)});
+test('payees: paid with no bill, one-off party billed and paid within days, expense ledgers left out',()=>{
+  const V=[['2026-05-02','Payment','P/1','',[['Sai Enterprises',1,180000],['HDFC Bank',0,180000]],0],['2026-05-03','Payment','P/2','',[['Office Rent',1,90000],['HDFC Bank',0,90000]],0],
+    ['2026-05-10','Purchase','B/7','',[['Purchase GST 18%',1,240000],['Om Supplies',0,240000]],0],['2026-05-12','Payment','P/3','',[['Om Supplies',1,240000],['HDFC Bank',0,240000]],0],
+    ['2026-05-10','Purchase','B/8','',[['Purchase GST 18%',1,300000],['Regular Mills',0,300000]],0],['2026-06-30','Payment','P/4','',[['Regular Mills',1,300000],['HDFC Bank',0,300000]],0]];
+  const R=D.payees(V);assert.deepEqual(R.noBill.map(x=>x.party),['Sai Enterprises']);assert.deepEqual(R.quick.map(x=>x.party),['Om Supplies']);assert.equal(R.quick[0].gap,2)});
