@@ -30,3 +30,10 @@ test('changes after entry: ALTERID above later vouchers, closed-period changes, 
   assert.equal(E.list[0].ab,'owner');assert.ok(E.list[0].later>=40);assert.equal(E.batches.length,1);assert.equal(E.batches[0].n,6);
   const U=[];for(let i=1;i<=25;i++)U.push(m('2026-04-01','Payment',i,100,100+i));assert.equal(D.edits(U).list.length,0);
   assert.equal(D.edits(V.slice(0,5)).usable,false)});
+test('who entered what: bill and payment by one person, occasional users, one person doing everything',()=>{
+  const V=[];const u=(d,vt,no,amt,by,party='Ravi Traders')=>{const x=v(d,vt,no,amt,{party,mid:V.length+1});if(/Purchase/.test(vt))x[4]=[['Purchase GST 18%',1,amt],[party,0,amt]];x[5].by=by;V.push(x)};
+  for(let i=1;i<=30;i++)u('2026-05-02','Purchase',i,1000,'clerk','Sup'+i);for(let i=1;i<=30;i++)u('2026-05-03','Payment',i,1000,'cashier','Sup'+i);
+  u('2026-05-04','Purchase',31,9000,'cashier','Mehta & Co');u('2026-05-05','Payment',31,9000,'cashier','Mehta & Co');u('2026-05-06','Journal',1,250000,'admin','Director loan');
+  const R=D.users(V);assert.equal(R.usable,true);assert.equal(R.pairs.length,1);assert.equal(R.pairs[0].party,'Mehta & Co');assert.equal(R.rare.length,1);assert.equal(R.rare[0].user,'admin');assert.equal(R.single,false);
+  const S=V.map(x=>{const y=[...x];y[5]={...x[5],by:'one'};return y});assert.equal(D.users(S).single,true);
+  assert.equal(D.users(V.map(x=>[...x.slice(0,5),0])).usable,false)});

@@ -18,6 +18,10 @@
      Tally renumbering after an insert or delete, or a bulk alteration, and are shown as one batch. Companies must keep an edit log
      that cannot be switched off (Companies (Accounts) Rules 2014, rule 3(1), from 1 Apr 2023): the auditor reads the before and
      after of each change in TallyPrime Edit Log (Alt+Q on the voucher; Edit Log Summary).
+   7 Who entered what (SIA 140 segregation of duties): Tally records the user who entered each voucher (ENTEREDBY, with security on).
+     Per user: vouchers by type, amounts, changes made. Flags one person passing both the bill and its payment (Purchase + Payment),
+     or both the sale and its collection (Sales + Receipt), on the same party; one person entering nearly everything (no segregation
+     possible); occasional users (a handful of entries, often an owner or administrator) whose payments and journals are listed.
    Results are facts for the auditor to follow up, not conclusions. */
 (function (root) {
   const R2 = n => Math.round(n * 100) / 100;
@@ -121,10 +125,28 @@
     list = list.filter(x => !x.batch).sort((a, b) => (b.closed - a.closed) || b.amt - a.amt);
     return { usable: true, n, list, batches, closed: list.filter(x => x.closed).length };
   }
+  /* 7 users */
+  function users(V) {
+    const W = V.filter(v => v[5] && v[5].by); if (W.length < 20 || W.length < V.length * 0.5) return { usable: false, list: [], pairs: [], rare: [] };
+    const kind = vt => /purchase|debit note/i.test(vt) ? 'pur' : /payment/i.test(vt) ? 'pay' : /sales|credit note/i.test(vt) ? 'sal' : /receipt/i.test(vt) ? 'rec' : /journal/i.test(vt) ? 'jv' : /contra/i.test(vt) ? 'con' : 'oth';
+    const skip = l => isCash(l) || isBank(l) || /gst|tds|tcs|round ?off|cess|^(purchase|sales?)\b|purchases?\s|sales?\s(a\/?c|account|@|gst|local|interstate|exempt)|discount|freight/i.test(l);
+    /* the party: credit side of a bill and debit side of a payment for suppliers, the other way round for customers */
+    const pty = (v, k) => { const want = k === 'pur' || k === 'rec' ? 0 : 1; const e = v[4].find(e => e[1] === want && !skip(e[0])) || v[4].find(e => !skip(e[0])); return e ? e[0] : ''; };
+    const U = {}, P = {};
+    for (const v of W) { const u = v[5].by, k = kind(v[1]), a = amtOf(v), x = U[u] = U[u] || { user: u, n: 0, amt: 0, by: {}, changed: 0 };
+      x.n++; x.amt += a; (x.by[k] = x.by[k] || { n: 0, amt: 0 }).n++; x.by[k].amt += a;
+      const p = pty(v, k); if (p && 'pur pay sal rec'.includes(k)) { const q = (P[u + '|' + p] = P[u + '|' + p] || { user: u, party: p, pur: 0, pay: 0, sal: 0, rec: 0 }); q[k] += a; } }
+    for (const v of V) if (v[5] && v[5].ab && v[5].ab !== v[5].by && U[v[5].ab]) U[v[5].ab].changed++;
+    const list = Object.values(U).map(x => ({ ...x, amt: R2(x.amt), share: R2(x.n / W.length * 100) })).sort((a, b) => b.n - a.n);
+    const pairs = []; for (const q of Object.values(P)) { if (q.pur && q.pay) pairs.push({ user: q.user, party: q.party, kind: 'Bill and payment', a1: R2(q.pur), a2: R2(q.pay) }); if (q.sal && q.rec) pairs.push({ user: q.user, party: q.party, kind: 'Sale and collection', a1: R2(q.sal), a2: R2(q.rec) }); }
+    pairs.sort((a, b) => Math.min(b.a1, b.a2) - Math.min(a.a1, a.a2));
+    const rare = []; if (list.length > 1) for (const x of list) if (x.n <= 20 && x.share < 2) for (const v of W) if (v[5].by === x.user && /payment|journal|contra/i.test(v[1])) rare.push({ user: x.user, d: v[0], vt: v[1], no: v[2], amt: R2(amtOf(v)), party: partyOf(v), nar: v[3] });
+    return { usable: true, n: W.length, list, pairs, rare, single: list.length === 1 || list[0].share >= 95 };
+  }
   function run(V, opt = {}) {
     return { n: V.length, from: V[0]?.[0] || '', to: V[V.length - 1]?.[0] || '', gaps: gaps(V, opt.cancelled), dup: duplicates(V), back: backdated(V, opt.lagDays || 7),
-      ben: benford(V.filter(v => /payment|journal|purchase/i.test(v[1])).map(amtOf)), lim: limits(V), ed: edits(V) };
+      ben: benford(V.filter(v => /payment|journal|purchase/i.test(v[1])).map(amtOf)), lim: limits(V), ed: edits(V), us: users(V) };
   }
-  const api = { run, gaps, duplicates, backdated, benford, limits, edits, seriesOf, BEN };
+  const api = { run, gaps, duplicates, backdated, benford, limits, edits, users, seriesOf, BEN };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DINT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

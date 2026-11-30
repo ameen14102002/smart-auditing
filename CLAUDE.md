@@ -92,4 +92,6 @@ digit (Nigrini MAD 0.006 / 0.012 / 0.015; needs 300+ amounts), cash payments of 
 just under ₹50k / 1 / 2 / 5 lakh. Changes after entry (audit trail): parse keeps ALTEREDBY as V[i][5].ab; `edits(V)` finds vouchers whose ALTERID is above that of
 vouchers created after them (changed later), how late (after entries dated up to …; a closed month when that is a later month), and
 sweeps of 5+ of one type with consecutive ALTERIDs (renumbering / bulk change) kept apart; for companies it points to TallyPrime Edit Log
-(Companies (Accounts) Rules r.3(1)). Shown as SIA 240 data checks with details; findings feed SIA 280 red flags and Annexure F.
+(Companies (Accounts) Rules r.3(1)). Who entered what (SIA 140): `users(V)` from ENTEREDBY: entries per user, one user passing both the bill and
+its payment or the sale and its collection for one party (party = credit side of a bill, debit side of a payment), one person entering
+≥95%, and payments / journals by occasional users (≤20 entries, <2%). Shown as SIA 240 data checks with details; findings feed SIA 280 red flags and Annexure F.
