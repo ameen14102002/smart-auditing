@@ -331,7 +331,7 @@
       if (s1.fraud?.done) { annE.h2('Consideration of irregularities and fraud (SIA 280)'); annE.para((s1.fraud.concl || 'Concluded') + ' (recorded on ' + fmtD(s1.fraud.done) + ').'); }
       annF = DataSheet(N.annF, 'Annexure F.  Tools and data (SIA 240)', kick,
         [{ h: 'Tool / procedure', w: 30, k: 'b' }, { h: 'Purpose', w: 44 }, { h: 'Inputs', w: 40 }, { h: 'Result', w: 34 }, { h: 'Anomalies flagged', w: 11, k: 'n' }, { h: 'Raised as observations', w: 12, k: 'n' }, { h: 'Others: how dealt with', w: 36 }],
-        X.tools.map(t => [t.name, t.purpose, t.inputs, t.status, t.flags, t.raised, t.flags > t.raised ? (t.expl || 'Open: to be investigated') : '']).concat(X.checks.map(k => ['Data check: ' + k.src, k.what, k.range || '', k.fail ? k.fail + ' break(s): ' + k.ex.join('; ') : 'Passed (' + (k.n || 0).toLocaleString('en-IN') + ' lines)', '', '', ''])),
+        X.tools.map(t => [t.name, t.purpose, t.inputs, t.status, t.flags, t.raised, t.flags > t.raised ? (t.expl || 'Open: to be investigated') : '']).concat(X.checks.map(k => ['Data check: ' + k.src, k.what, k.range || '', k.na ? 'Not possible: ' + k.ex.join('; ') : k.fail ? k.fail + ' found: ' + k.ex.join('; ') : k.warn ? 'To look at: ' + k.ex.join('; ') : 'Passed (' + (k.n || 0).toLocaleString('en-IN') + ' lines)' + (k.ex.length && k.detail ? ': ' + k.ex.join('; ') : ''), '', '', ''])),
         { hf, tab: '7F7F7F', sub: (s1.toolsLimit ? 'Limitations: ' + s1.toolsLimit : 'Every data tool the audit relied on, its inputs and outputs, and the checks of the data itself.'), empty: 'No data tool was relied on.' });
     }
     const annD = Page(N.annD, { hf, tab: '7F7F7F' }); annD.head(kick, 'Annexure D.  Glossary', logo);

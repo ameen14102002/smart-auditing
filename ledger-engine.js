@@ -31,13 +31,13 @@ function parse(text,o={}){
   if(Object.keys(gp).length)for(const l of Object.keys(groups)){let g=groups[l],chain=[g],n=0;while(gp[g]&&n++<8){g=gp[g];chain.push(g)}groups[l]=chain.join(' › ')}
   const re=/<VOUCHER[\s>]/g;
   while((m=re.exec(text))){const e=text.indexOf('</VOUCHER>',m.index);if(e<0)break;const b=text.slice(m.index,e);re.lastIndex=e+10;
-    if(/<ISCANCELLED>Yes</i.test(b)||/<ISOPTIONAL>Yes</i.test(b)||/<ISDELETED>Yes</i.test(b)){skipped.cancelled=(skipped.cancelled||0)+1;continue}
+    if(/<ISCANCELLED>Yes</i.test(b)||/<ISOPTIONAL>Yes</i.test(b)||/<ISDELETED>Yes</i.test(b)){skipped.cancelled=(skipped.cancelled||0)+1;const cvt=xtag(b,'VOUCHERTYPENAME')||'',cno=xtag(b,'VOUCHERNUMBER');if(cno&&/<ISCANCELLED>Yes</i.test(b)){(skipped.nos=skipped.nos||{})[cvt]=(skipped.nos[cvt]||[]);skipped.nos[cvt].push(cno)}continue}
     const vt=xtag(b,'VOUCHERTYPENAME')||dec((b.slice(0,400).match(/VCHTYPE="([^"]*)"/)||[])[1]||'');if(NONACC.test(vt)&&!/credit|debit/i.test(vt)){skipped[vt]=(skipped[vt]||0)+1;continue}
     let L=b;if(L.indexOf('INVENTORYENTRIES.LIST>')>=0)L=L.replace(/<(ALL)?INVENTORYENTRIES\.LIST>[\s\S]*?<\/(ALL)?INVENTORYENTRIES\.LIST>/g,'');
     const E=[];for(const x of L.match(/<(ALLLEDGERENTRIES|LEDGERENTRIES)\.LIST>[\s\S]*?<\/\1\.LIST>/g)||[]){const l=xtag(x,'LEDGERNAME'),a=num(xtag(x,'AMOUNT'));if(!l||!a)continue;const dp=x.match(/<ISDEEMEDPOSITIVE>(Yes|No)</);E.push([l,(dp?dp[1]==='Yes':a<0)?1:0,R2(Math.abs(a))])}
     /* the stock items' own accounting (purchase / sales ledger inside the inventory lines) */
     for(const x of b.match(/<ACCOUNTINGALLOCATIONS\.LIST>[\s\S]*?<\/ACCOUNTINGALLOCATIONS\.LIST>/g)||[]){const l=xtag(x,'LEDGERNAME'),a=num(xtag(x,'AMOUNT'));if(!l||!a)continue;const dp=x.match(/<ISDEEMEDPOSITIVE>(Yes|No)</);E.push([l,(dp?dp[1]==='Yes':a<0)?1:0,R2(Math.abs(a))])}
-    if(!E.length)continue;V.push([dayOf(xtag(b,'DATE')),vt,xtag(b,'VOUCHERNUMBER'),(xtag(b,'NARRATION')||'').replace(/\s+/g,' ').slice(0,160),E])
+    if(!E.length)continue;const mid=+xtag(b,'MASTERID')||0,aid=+xtag(b,'ALTERID')||0,by=xtag(b,'ENTEREDBY')||xtag(b,'ALTEREDBY')||'';V.push([dayOf(xtag(b,'DATE')),vt,xtag(b,'VOUCHERNUMBER'),(xtag(b,'NARRATION')||'').replace(/\s+/g,' ').slice(0,160),E,(mid||aid||by)?{mid,aid,by}:0])
     if(o.max&&V.length>=o.max)break}
   V.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
   return{V,groups,skipped,from:V[0]?.[0]||'',to:V[V.length-1]?.[0]||''}}

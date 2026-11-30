@@ -84,3 +84,8 @@ after fieldwork); SIA 210 entity memo prefilled from c.bizP; SIA 240 tool regist
 or explained) plus data checks (bank running balance, vouchers balance, date range); SIA 280 red flags + risk factors + conclusion;
 SIA 290 communication log; SIA 270 / 320 / 330 flags. `siaConformance(a,c)` works out every SIA's status from the file (auditor may
 override with a reason; stored a.sia). Report: Annexure E (conformance, terms, communications, fraud) and F (tools and data).
+Data integrity and irregularity tests (30 Nov 2026): dataint-engine.js (pure, tests/dataint.test.js) on the ledger-scrutiny Day Book:
+voucher-number gaps per series (counter = the digit run that changes; cancelled numbers from parse skipped.nos left out), duplicate
+numbers and same payment twice, back-dated entries by Tally MASTERID (parse now keeps meta {mid, aid, by} as V[i][5]), Benford first
+digit (Nigrini MAD 0.006 / 0.012 / 0.015; needs 300+ amounts), cash payments of ₹9,000–10,000 (s.36 ITA 2025), round sums, Sundays,
+just under ₹50k / 1 / 2 / 5 lakh. Shown as SIA 240 data checks with details; findings feed SIA 280 red flags and Annexure F.

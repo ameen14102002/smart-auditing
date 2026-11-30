@@ -1,0 +1,20 @@
+const test=require('node:test'),assert=require('assert'),D=require('../dataint-engine.js');
+const v=(d,vt,no,amt,{cash,party='Ravi Traders',mid=0}={})=>[d,vt,String(no),'',[[party,1,amt],[cash?'Cash':'HDFC Bank',0,amt]],mid?{mid,aid:mid,by:'acct'}:0];
+test('gaps: missing numbers found, cancelled numbers not counted, small series ignored',()=>{
+  const V=[];for(let i=1;i<=30;i++)if(![7,8,15].includes(i))V.push(v('2026-05-'+String(1+(i%28)).padStart(2,'0'),'Payment','P/'+i+'/26-27',1000*i));
+  const G=D.gaps(V,{Payment:['P/15/26-27']});assert.equal(G.length,1);assert.equal(G[0].missing,2);assert.deepEqual(G[0].ranges.map(r=>[r.from,r.to]),[[7,8]]);assert.equal(G[0].series,'P/…/26-27');
+  assert.equal(D.gaps(V.slice(0,5)).length,0)});
+test('duplicates: same number twice and same payment entered twice',()=>{
+  const V=[v('2026-05-01','Payment',5,25000),v('2026-05-03','Payment',5,1200),v('2026-05-04','Payment',9,48000),v('2026-05-04','Payment',10,48000)];
+  const R=D.duplicates(V);assert.equal(R.nos.length,1);assert.equal(R.same.length,1);assert.equal(R.same[0].amt,48000)});
+test('back-dated entries by creation order (MASTERID)',()=>{
+  const V=[];for(let i=1;i<=25;i++)V.push(v('2026-06-'+String(i).padStart(2,'0'),'Journal',i,500,{mid:100+i}));
+  V.push(v('2026-03-31','Journal',99,750000,{mid:200}));const B=D.backdated(V);assert.equal(B.usable,true);assert.equal(B.list.length,1);assert.equal(B.list[0].d,'2026-03-31');assert.ok(B.list[0].lag>80)});
+test('Benford: natural amounts conform, invented ones do not',()=>{
+  let x=1234;const rnd=()=>(x=(x*16807)%2147483647)/2147483647;const nat=Array.from({length:3000},()=>Math.round(10**(1+rnd()*5)));
+  const b1=D.benford(nat);assert.equal(b1.usable,true);assert.ok(b1.mad<=0.012,b1.mad);
+  const fake=Array.from({length:1000},(_,i)=>[48000,49000,47500,9800,9900][i%5]);const b2=D.benford(fake);assert.equal(b2.level,'Nonconformity');assert.ok(b2.spikes.includes(4)&&b2.spikes.includes(9));
+  assert.equal(D.benford([100,200]).usable,false)});
+test('limits: cash just under ₹10,000, round sums, Sundays, just under approval limits',()=>{
+  const V=[v('2026-05-03','Payment',1,9800,{cash:1}),v('2026-05-04','Payment',2,9950,{cash:1}),v('2026-05-05','Payment',3,6000,{cash:1}),v('2026-05-06','Journal',4,200000),v('2026-05-07','Payment',5,49500)];
+  const L=D.limits(V);assert.equal(L.cashPay.length,2);assert.equal(L.round.length,1);assert.equal(L.sun.length,1);assert.equal(L.justUnder.length,1)});
