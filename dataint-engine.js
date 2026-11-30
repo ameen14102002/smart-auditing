@@ -29,6 +29,12 @@
    9 Payees worth a look (SIA 280, fictitious suppliers): parties paid ₹50,000 or more in the period with no bill booked to them in it
      (an opening balance may explain it), and one-off parties (at most 3 entries) billed and paid ₹1 lakh or more within 3 days.
      Expense, tax, salary, loan, capital and bank ledgers are left out: they are paid without a bill as a matter of course.
+  10 E-invoicing (CGST Rules r.48(4), Notification 13/2020-CT as amended): B2B sales and notes (party GSTIN on the voucher) without an
+     IRN where e-invoicing applies (aggregate turnover above ₹5 crore in any year since 2017-18); IRNs acknowledged more than 30 days
+     after the invoice date (the IRP refuses these for turnover of ₹10 crore or more, from 1 Apr 2025); acknowledgement dated before the
+     invoice (the voucher date was changed after the IRN); IRN cancelled while the voucher stands. From 1 Jan 2027 (Notification
+     04/2026-CT) reverse-charge self-invoices for unregistered suppliers (RCMDOM) and for imported services (RCMIMP) also need an IRN,
+     within 30 days of receiving the supply (r.47A): the expenses that will need one are listed by month.
    Results are facts for the auditor to follow up, not conclusions. */
 (function (root) {
   const R2 = n => Math.round(n * 100) / 100;
@@ -184,10 +190,28 @@
     }
     return { noBill: noBill.sort((a, b) => b.paid - a.paid), quick: quick.sort((a, b) => b.paid - a.paid) };
   }
+  /* 10 e-invoicing */
+  const RCM_DOM = /legal|advocate|lawyer|freight|transport|\bgta\b|lorry|truck|security (service|charges|guard)|sponsor|director.*(fee|sitting)|\brent\b/i;
+  const IMP_SVC = /\baws\b|amazon web services|google (cloud|workspace|ads)|g ?suite|microsoft|azure|office ?365|zoom|linkedin|facebook|meta (ads|platforms)|instagram ads|adobe|github|atlassian|slack|canva|openai|chatgpt|anthropic|claude|godaddy|hostinger|shopify|dropbox|notion|figma|mailchimp|salesforce|hubspot|cloudflare|digital ?ocean|apple developer|import of service|foreign/i;
+  function einvoice(V, opt = {}) {
+    const aato = +opt.aato || 0, DAY = 864e5, doc = v => /sales|credit note|debit note/i.test(v[1]) && !/order|quotation|delivery/i.test(v[1]);
+    const b2b = V.filter(v => doc(v) && v[5] && v[5].gst), withIrn = b2b.filter(v => v[5].irn), anyIrn = V.some(v => v[5] && v[5].irn);
+    const applies = aato > 5 || (!aato && anyIrn), noIrn = applies && anyIrn ? b2b.filter(v => !v[5].irn) : [];
+    const late = [], before = [], canc = [];
+    for (const v of V) { const m = v[5]; if (!m || !m.irn) continue;
+      if (m.irc) canc.push(v);
+      if (m.ira) { const g = Math.round((Date.parse(m.ira) - Date.parse(v[0])) / DAY); if (g > 30) late.push([v, g]); else if (g < 0) before.push([v, g]); } }
+    const rcm = {}; for (const v of V) { if (!/payment|purchase|journal/i.test(v[1])) continue;
+      for (const [l, dr, a] of v[4]) { if (!dr || isCash(l) || isBank(l) || /gst|tds|cess/i.test(l)) continue; const nm = l + ' ' + v[3]; const k = IMP_SVC.test(nm) ? 'RCMIMP' : RCM_DOM.test(l) ? 'RCMDOM' : ''; if (!k) continue;
+        const key = v[0].slice(0, 7) + '|' + k; const x = rcm[key] = rcm[key] || { m: v[0].slice(0, 7), k, n: 0, amt: 0, eg: [] }; x.n++; x.amt += a; if (x.eg.length < 3) x.eg.push(l); break; } }
+    const row = (v, extra) => ({ d: v[0], vt: v[1], no: v[2], gst: v[5].gst || '', amt: R2(amtOf(v)), ...extra });
+    return { aato, applies, anyIrn, b2b: b2b.length, withIrn: withIrn.length, noIrn: noIrn.map(v => row(v)), late: late.map(([v, g]) => row(v, { ack: v[5].ira, days: g })), before: before.map(([v, g]) => row(v, { ack: v[5].ira, days: g })), canc: canc.map(v => row(v)),
+      rcm: Object.values(rcm).map(x => ({ ...x, amt: R2(x.amt) })).sort((a, b) => a.m.localeCompare(b.m) || a.k.localeCompare(b.k)) };
+  }
   function run(V, opt = {}) {
     return { n: V.length, from: V[0]?.[0] || '', to: V[V.length - 1]?.[0] || '', gaps: gaps(V, opt.cancelled), dup: duplicates(V), back: backdated(V, opt.lagDays || 7),
-      ben: benford(V.filter(v => /payment|journal|purchase/i.test(v[1])).map(amtOf)), lim: limits(V), ed: edits(V), us: users(V), rev: reversals(V), pe: payees(V) };
+      ben: benford(V.filter(v => /payment|journal|purchase/i.test(v[1])).map(amtOf)), lim: limits(V), ed: edits(V), us: users(V), rev: reversals(V), pe: payees(V), ei: einvoice(V, { aato: opt.aato }) };
   }
-  const api = { run, gaps, duplicates, backdated, benford, limits, edits, users, reversals, payees, seriesOf, BEN };
+  const api = { run, gaps, duplicates, backdated, benford, limits, edits, users, reversals, payees, einvoice, seriesOf, BEN };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DINT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

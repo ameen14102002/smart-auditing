@@ -114,3 +114,9 @@ draft). Payroll verification (more.js payCheck) flags 'Wages under the Code': ba
 counted as wages (Code on Wages s.2(y)) and the PF difference up to the ₹15,000 ceiling. HR & payroll checklist adds: the 50% wage rule,
 wages by the 7th (s.17), full and final within two working days (s.17(2)), appointment letters (OSH Code s.6), fixed-term gratuity after
 one year (Code on Social Security s.53).
+E-invoicing (research 30 Nov 2026): parse keeps PARTYGSTIN and TallyPrime's IRN / IRNACKNO / IRNACKDATE / IRNCANCELLED in V[i][5] (gst, irn,
+ira, irc; ackDay reads Tally and IRP date forms). dataint `einvoice(V,{aato})` (aato = c.turnover in crore): B2B sales / notes without an IRN
+where e-invoicing applies (> ₹5 crore), IRN more than 30 days after the invoice (IRP refuses at ₹10 crore+ since 1 Apr 2025), acknowledged
+before the invoice date (date changed after the IRN), cancelled IRN with the voucher standing; and expenses needing reverse-charge
+self-invoices with an IRN from 1 Jan 2027 (Notification 04/2026-CT: RCMDOM unregistered suppliers, RCMIMP imported services; r.47A 30 days).
+SIA file check "Day Book: e-invoicing" (DOBS key e-invoicing).

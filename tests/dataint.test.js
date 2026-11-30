@@ -47,3 +47,10 @@ test('payees: paid with no bill, one-off party billed and paid within days, expe
     ['2026-05-10','Purchase','B/7','',[['Purchase GST 18%',1,240000],['Om Supplies',0,240000]],0],['2026-05-12','Payment','P/3','',[['Om Supplies',1,240000],['HDFC Bank',0,240000]],0],
     ['2026-05-10','Purchase','B/8','',[['Purchase GST 18%',1,300000],['Regular Mills',0,300000]],0],['2026-06-30','Payment','P/4','',[['Regular Mills',1,300000],['HDFC Bank',0,300000]],0]];
   const R=D.payees(V);assert.deepEqual(R.noBill.map(x=>x.party),['Sai Enterprises']);assert.deepEqual(R.quick.map(x=>x.party),['Om Supplies']);assert.equal(R.quick[0].gap,2)});
+test('e-invoicing: B2B sale without IRN, IRN after 30 days, date changed after IRN, cancelled IRN, reverse-charge self-invoices from Jan 2027',()=>{
+  const s=(d,no,meta)=>[d,'Sales',no,'',[['Kiran Stores',1,118000],['Sales',0,100000],['Output IGST',0,18000]],{mid:0,aid:0,by:'',ab:'',gst:'29ABCDE1234F1Z5',...meta}];
+  const V=[s('2026-05-02','S/1',{irn:1,ira:'2026-05-02'}),s('2026-05-03','S/2',{}),s('2026-05-04','S/3',{irn:1,ira:'2026-06-20'}),s('2026-05-10','S/4',{irn:1,ira:'2026-05-08'}),s('2026-05-11','S/5',{irn:1,ira:'2026-05-11',irc:1}),
+    ['2026-05-12','Payment','P/1','',[['Legal Fees',1,50000],['HDFC Bank',0,50000]],0],['2026-05-13','Payment','P/2','AWS invoice',[['Software Subscription',1,20000],['HDFC Bank',0,20000]],0]];
+  const R=D.einvoice(V,{aato:40});assert.equal(R.applies,true);assert.deepEqual(R.noIrn.map(x=>x.no),['S/2']);assert.equal(R.late[0].no,'S/3');assert.equal(R.late[0].days,47);
+  assert.equal(R.before[0].no,'S/4');assert.equal(R.canc[0].no,'S/5');assert.deepEqual(R.rcm.map(x=>x.k),['RCMDOM','RCMIMP']);
+  assert.equal(D.einvoice(V,{aato:3}).noIrn.length,0)});

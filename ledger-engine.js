@@ -20,6 +20,10 @@ const dec=s=>s.indexOf('&')<0?s.trim():s.replace(/&amp;/g,'&').replace(/&apos;/g
 const xtag=(b,n)=>{let i=b.indexOf('<'+n);while(i>=0&&!/[\s>\/]/.test(b[i+n.length+1]||''))i=b.indexOf('<'+n,i+1);if(i<0)return'';const j=b.indexOf('>',i);if(j<0||b[j-1]==='/')return'';const k=b.indexOf('</'+n+'>',j);return k<0?'':dec(b.slice(j+1,k))};
 const num=s=>{const n=parseFloat(String(s).replace(/,/g,''));return isFinite(n)?n:0};
 const NONACC=/order|delivery|quotation|\bmemo\b|receipt note|rejection|stock journal|physical stock|material (in|out)|job work/i;
+/* IRN acknowledgement date: Tally writes 20260410, or the IRP's "2026-04-10 14:05:00" / "10-04-2026" / "10-Apr-2026 14:05" */
+const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+const ackDay=s=>{s=String(s||'').trim();let m;if(/^\d{8}$/.test(s))return dayOf(s);if((m=s.match(/^(\d{4})-(\d{2})-(\d{2})/)))return m[1]+'-'+m[2]+'-'+m[3];
+  if((m=s.match(/^(\d{1,2})[-\/ ](\d{1,2}|[a-z]{3})[a-z]*[-\/ ](\d{4})/i))){const mo=/\d/.test(m[2])?+m[2]:MON[m[2].toLowerCase()];if(mo)return m[3]+'-'+String(mo).padStart(2,'0')+'-'+m[1].padStart(2,'0')}return ''};
 const dayOf=s=>{s=String(s||'');return s.length===8&&/^\d+$/.test(s)?s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8):s.slice(0,10)};
 
 /* ---------- read: vouchers [date, type, number, narration, [[ledger, dr 1/0, amount], ...]] and ledger groups if the file has masters ---------- */
@@ -37,7 +41,10 @@ function parse(text,o={}){
     const E=[];for(const x of L.match(/<(ALLLEDGERENTRIES|LEDGERENTRIES)\.LIST>[\s\S]*?<\/\1\.LIST>/g)||[]){const l=xtag(x,'LEDGERNAME'),a=num(xtag(x,'AMOUNT'));if(!l||!a)continue;const dp=x.match(/<ISDEEMEDPOSITIVE>(Yes|No)</);E.push([l,(dp?dp[1]==='Yes':a<0)?1:0,R2(Math.abs(a))])}
     /* the stock items' own accounting (purchase / sales ledger inside the inventory lines) */
     for(const x of b.match(/<ACCOUNTINGALLOCATIONS\.LIST>[\s\S]*?<\/ACCOUNTINGALLOCATIONS\.LIST>/g)||[]){const l=xtag(x,'LEDGERNAME'),a=num(xtag(x,'AMOUNT'));if(!l||!a)continue;const dp=x.match(/<ISDEEMEDPOSITIVE>(Yes|No)</);E.push([l,(dp?dp[1]==='Yes':a<0)?1:0,R2(Math.abs(a))])}
-    if(!E.length)continue;const mid=+xtag(b,'MASTERID')||0,aid=+xtag(b,'ALTERID')||0,ab=xtag(b,'ALTEREDBY')||'',by=xtag(b,'ENTEREDBY')||ab;V.push([dayOf(xtag(b,'DATE')),vt,xtag(b,'VOUCHERNUMBER'),(xtag(b,'NARRATION')||'').replace(/\s+/g,' ').slice(0,160),E,(mid||aid||by)?{mid,aid,by,ab}:0])
+    if(!E.length)continue;const mid=+xtag(b,'MASTERID')||0,aid=+xtag(b,'ALTERID')||0,ab=xtag(b,'ALTEREDBY')||'',by=xtag(b,'ENTEREDBY')||ab,gst=xtag(b,'PARTYGSTIN')||'',irn=xtag(b,'IRN')||xtag(b,'IRNACKNO')||'',ira=irn?ackDay(xtag(b,'IRNACKDATE')):'',irc=/<IRNCANCELLED>Yes</i.test(b)?1:0;
+    /* meta: Tally IDs and users (data checks), the party's GSTIN and the e-invoice (IRN) details TallyPrime keeps on the voucher */
+    const meta=(mid||aid||by||gst||irn)?{mid,aid,by,ab}:0;if(meta){if(gst)meta.gst=gst;if(irn){meta.irn=1;meta.ira=ira;if(irc)meta.irc=1}}
+    V.push([dayOf(xtag(b,'DATE')),vt,xtag(b,'VOUCHERNUMBER'),(xtag(b,'NARRATION')||'').replace(/\s+/g,' ').slice(0,160),E,meta])
     if(o.max&&V.length>=o.max)break}
   V.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
   return{V,groups,skipped,from:V[0]?.[0]||'',to:V[V.length-1]?.[0]||''}}
