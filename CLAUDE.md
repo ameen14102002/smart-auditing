@@ -109,3 +109,8 @@ grievances, rights ss.11–14, s.16 transfers, s.10 SDF); applicability "DPDP Ac
 individual customers, else check) and a roadmap item "DPDP readiness review before 13 May 2027"; UNI scope, quality.js risks and bizdocs
 documents. Dates: Rules notified 13 Nov 2025; Consent Manager rule from 13 Nov 2026; every other duty from 13 May 2027 (MeitY consulted on
 shortening it in Jan 2026; no change notified as of late Oct 2026). Update the dates here and in logic.js if MeitY notifies a change.
+Labour codes (research 30 Nov 2026): the four codes in force from 21 Nov 2025 (Central Rules notified 8 May 2026; many state rules still
+draft). Payroll verification (more.js payCheck) flags 'Wages under the Code': basic + DA under half of gross, the excess allowances
+counted as wages (Code on Wages s.2(y)) and the PF difference up to the ₹15,000 ceiling. HR & payroll checklist adds: the 50% wage rule,
+wages by the 7th (s.17), full and final within two working days (s.17(2)), appointment letters (OSH Code s.6), fixed-term gratuity after
+one year (Code on Social Security s.53).
