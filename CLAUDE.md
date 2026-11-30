@@ -24,7 +24,8 @@ The links between the two apps:
   nothing else to install (background.js is a port of gst-fetch/runner.js; page.js is copied from gst-fetch at publish). When it is in
   the browser, recon.js `helper()` sends every request to it (same paths); otherwise to the helper. Passwords in the extension are
   AES-GCM with a non-exportable browser key. Keep runner.js and background.js in step when the run changes.
-  The old handoff tables and functions (migrations 0004, 0006, 0010) are no longer used by the app.
+  The old handoff tables and functions (migrations 0004, 0006, 0010) are no longer used by the app; since 30 Nov 2026 nobody can call
+  them (0011_lock_handoff.sql) and 1Go 1.93.1 shows a note for an old link instead of running the hand-off.
 - **One sign-in and one client master**: edge function `supabase/functions/onego-bridge` (verify_jwt off; it checks the 1Go
   sign-in and `my_access`, including `audit`, on 1Go's server). Deploy it after any change.
 - **Access**: only the 1Go owner and users the owner switched Smart Auditing on for (1Go › Users) see the tile or can use the bridge.
