@@ -35,6 +35,12 @@
      invoice (the voucher date was changed after the IRN); IRN cancelled while the voucher stands. From 1 Jan 2027 (Notification
      04/2026-CT) reverse-charge self-invoices for unregistered suppliers (RCMDOM) and for imported services (RCMIMP) also need an IRN,
      within 30 days of receiving the supply (r.47A): the expenses that will need one are listed by month.
+  11 Bank statement analytics (rows {d, nar, dr, cr, bal}): cheques and mandates returned (a customer's cheque that bounced; the
+     entity's own cheque, NACH or ECS that bounced: Negotiable Instruments Act s.138 and a sign of cash strain), with the return charges;
+     cash deposited just under ₹50,000 or several deposits in a day that together reach it (PAN needed at ₹50,000, Income-tax Rules,
+     structuring); cash withdrawn in the year above ₹1 crore (TDS by the bank, s.393(3) of the Income-tax Act 2025, old s.194N);
+     overdrawn days and penal / minimum-balance charges; the same amount of ₹1 lakh or more sent out and back in within 7 days to or
+     from the same name (round tripping).
    Results are facts for the auditor to follow up, not conclusions. */
 (function (root) {
   const R2 = n => Math.round(n * 100) / 100;
@@ -208,10 +214,37 @@
     return { aato, applies, anyIrn, b2b: b2b.length, withIrn: withIrn.length, noIrn: noIrn.map(v => row(v)), late: late.map(([v, g]) => row(v, { ack: v[5].ira, days: g })), before: before.map(([v, g]) => row(v, { ack: v[5].ira, days: g })), canc: canc.map(v => row(v)),
       rcm: Object.values(rcm).map(x => ({ ...x, amt: R2(x.amt) })).sort((a, b) => a.m.localeCompare(b.m) || a.k.localeCompare(b.k)) };
   }
+  /* 11 bank statement analytics */
+  const RET = /\b(rtn|ret|return(ed)?|bounce[d]?|unpaid|dishono(u)?r|insuff|funds? insuff|exceeds arrangement|refer to drawer)\b/i, RETCHG = /(rtn|ret|return|bounce).{0,12}(chg|chrg|charge)|(chg|chrg|charge).{0,12}(rtn|ret|return|bounce)/i;
+  const MANDATE = /\b(nach|ecs|ach|mandate|si\b|standing instruction|emi)\b/i, CASHDEP = /\b(cash dep|by cash|cash deposit|cdm|cash cr|csh dep|deposit by cash)\b/i, CASHWD = /\b(cash w(d|dl|ithdrawal)|atm|by self|self chq|to self|cwdr|cash paid|atw|nwd)\b/i;
+  const PENAL = /penal|overdue|min(imum)? ?bal|non[- ]?maint|excess (over )?limit|overdrawn|od interest|interest on od|irregular/i, WORDS = n => String(n || '').toUpperCase().replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(w => w.length >= 4 && !/^(NEFT|RTGS|IMPS|UPI|TRANSFER|TRF|PAYMENT|BANK|INDIA|LIMITED|LTD|PVT|PRIVATE|FROM|CASH|CHQ|CHEQUE|DEPOSIT|ACCOUNT|SELF|BRANCH|MUMBAI|DELHI|CHENNAI|SBIN|HDFC|ICIC|UTIB|KKBK)$/.test(w));
+  function bankScan(rows, opt = {}) {
+    const R = (rows || []).filter(r => r && r.d), DAY = 864e5, t = d => Date.parse(d);
+    const ret = [], retChg = [], cashDep = [], depDay = {}, wd = {}, od = new Set(), penal = [], rt = [];
+    R.forEach((r, i) => { const n = r.nar || '';
+      if (RETCHG.test(n) && r.dr) retChg.push(r);
+      else if (RET.test(n) && (r.dr || r.cr)) { const amt = r.dr || r.cr; let orig = null; for (let j = i - 1; j >= 0 && t(r.d) - t(R[j].d) <= 30 * DAY; j--) if ((r.dr ? R[j].cr : R[j].dr) === amt) { orig = R[j]; break; }
+        ret.push({ d: r.d, amt, nar: n, kind: r.dr ? 'Cheque deposited by us came back (customer\'s cheque bounced)' : MANDATE.test(n) ? 'Our NACH / ECS / mandate debit bounced' : 'Our cheque came back unpaid', ours: !r.dr, orig: orig ? orig.d : '' }); }
+      if (r.cr && CASHDEP.test(n)) { cashDep.push(r); (depDay[r.d] = depDay[r.d] || []).push(r); }
+      if (r.dr && CASHWD.test(n)) { const fy = (+r.d.slice(5, 7) >= 4 ? +r.d.slice(0, 4) : +r.d.slice(0, 4) - 1); wd[fy] = (wd[fy] || 0) + r.dr; }
+      if (r.bal != null && r.bal < 0) od.add(r.d);
+      if (r.dr && PENAL.test(n)) penal.push(r);
+    });
+    const under = cashDep.filter(r => r.cr >= 45000 && r.cr < 50000), split = Object.entries(depDay).filter(([d, L]) => L.length > 1 && L.every(r => r.cr < 50000) && L.reduce((a, r) => a + r.cr, 0) >= 50000).map(([d, L]) => ({ d, n: L.length, amt: R2(L.reduce((a, r) => a + r.cr, 0)) }));
+    /* round tripping: out then back (or in then out), same amount ≥ ₹1 lakh, within 7 days, a shared name in the narrations */
+    const big = R.filter(r => (r.dr || r.cr) >= 100000), used = new Set();
+    for (let i = 0; i < big.length; i++) { const a = big[i]; if (used.has(a)) continue; const wa = WORDS(a.nar); if (!wa.length) continue;
+      for (let j = i + 1; j < big.length && t(big[j].d) - t(a.d) <= 7 * DAY; j++) { const b = big[j]; if (used.has(b)) continue; const amtA = a.dr || a.cr, amtB = b.dr || b.cr;
+        if (amtA !== amtB || !!a.dr === !!b.dr || RET.test(b.nar)) continue; const wb = WORDS(b.nar), same = wa.filter(w => wb.includes(w)); if (!same.length) continue;
+        used.add(a); used.add(b); rt.push({ d: a.d, d2: b.d, amt: amtA, out: !!a.dr, name: same.join(' '), nar: a.nar, nar2: b.nar }); break; } }
+    const lim = +opt.cashLimit || 10000000;
+    return { n: R.length, from: R[0]?.d || '', to: R[R.length - 1]?.d || '', ret, ours: ret.filter(x => x.ours).length, retChg: retChg.map(r => ({ d: r.d, amt: r.dr, nar: r.nar })), under: under.map(r => ({ d: r.d, amt: r.cr, nar: r.nar })), split,
+      wd: Object.entries(wd).map(([fy, amt]) => ({ fy: fy + '-' + String((+fy + 1) % 100).padStart(2, '0'), amt: R2(amt), over: amt > lim })), od: [...od].sort(), penal: penal.map(r => ({ d: r.d, amt: r.dr, nar: r.nar })), rt };
+  }
   function run(V, opt = {}) {
     return { n: V.length, from: V[0]?.[0] || '', to: V[V.length - 1]?.[0] || '', gaps: gaps(V, opt.cancelled), dup: duplicates(V), back: backdated(V, opt.lagDays || 7),
       ben: benford(V.filter(v => /payment|journal|purchase/i.test(v[1])).map(amtOf)), lim: limits(V), ed: edits(V), us: users(V), rev: reversals(V), pe: payees(V), ei: einvoice(V, { aato: opt.aato }) };
   }
-  const api = { run, gaps, duplicates, backdated, benford, limits, edits, users, reversals, payees, einvoice, seriesOf, BEN };
+  const api = { run, gaps, duplicates, backdated, benford, limits, edits, users, reversals, payees, einvoice, bankScan, seriesOf, BEN };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DINT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

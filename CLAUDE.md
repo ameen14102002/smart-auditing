@@ -120,3 +120,8 @@ where e-invoicing applies (> ₹5 crore), IRN more than 30 days after the invoic
 before the invoice date (date changed after the IRN), cancelled IRN with the voucher standing; and expenses needing reverse-charge
 self-invoices with an IRN from 1 Jan 2027 (Notification 04/2026-CT: RCMDOM unregistered suppliers, RCMIMP imported services; r.47A 30 days).
 SIA file check "Day Book: e-invoicing" (DOBS key e-invoicing).
+Bank statement analytics (30 Nov 2026): dataint `bankScan(rows)` on BRS accounts (else the POS bank): cheques / NACH / ECS returned both ways
+(ours = credit back after our debit: NI Act s.138), return charges, cash deposits ₹45,000–49,999 or split in a day to ₹50,000+ (PAN limit),
+cash withdrawn per FY above ₹1 crore (TDS by the bank, ITA 2025 s.393(3), old 194N), overdrawn days, penal / minimum-balance charges, and
+₹1 lakh+ out and back within 7 days sharing a name (round tripping). SIA file check "Bank statement: transactions worth a look" (irr: true,
+so it counts as an irregularity test, not a failed data check).

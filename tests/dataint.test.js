@@ -54,3 +54,12 @@ test('e-invoicing: B2B sale without IRN, IRN after 30 days, date changed after I
   const R=D.einvoice(V,{aato:40});assert.equal(R.applies,true);assert.deepEqual(R.noIrn.map(x=>x.no),['S/2']);assert.equal(R.late[0].no,'S/3');assert.equal(R.late[0].days,47);
   assert.equal(R.before[0].no,'S/4');assert.equal(R.canc[0].no,'S/5');assert.deepEqual(R.rcm.map(x=>x.k),['RCMDOM','RCMIMP']);
   assert.equal(D.einvoice(V,{aato:3}).noIrn.length,0)});
+test('bank statement: bounced cheques both ways, cash just under ₹50,000 and split deposits, cash withdrawn over ₹1 crore, overdrawn days, round tripping',()=>{
+  const r=(d,nar,dr,cr,bal=100000)=>({d,nar,dr,cr,bal});
+  const R=[r('2026-05-02','CHQ DEP 123456 KIRAN STORES',0,80000),r('2026-05-05','CHQ RTN 123456 INSUFF FUNDS',80000,0),r('2026-05-05','CHQ RET CHARGES',590,0),
+    r('2026-05-06','CHQ PAID 000045 OM SUPPLIES',60000,0),r('2026-05-08','CHQ 000045 RETURNED FUNDS INSUFFICIENT',0,60000),r('2026-05-09','NACH RTN BAJAJ FIN EMI',0,25000,-5000),
+    r('2026-05-10','CASH DEP BRANCH',0,49500),r('2026-05-11','BY CASH',0,30000),r('2026-05-11','BY CASH',0,30000),
+    r('2026-05-12','RTGS TO SHREE RAM TRADERS',500000,0),r('2026-05-15','RTGS FROM SHREE RAM TRADERS',0,500000),r('2026-06-01','MIN BAL CHARGES',590,0)];
+  for(let i=0;i<11;i++)R.push(r('2026-07-'+String(i+1).padStart(2,'0'),'CASH WDL SELF',1000000,0));
+  const B=D.bankScan(R);assert.equal(B.ret.length,3);assert.equal(B.ours,2);assert.equal(B.ret[0].orig,'2026-05-02');assert.equal(B.retChg.length,1);
+  assert.equal(B.under.length,1);assert.equal(B.split.length,1);assert.equal(B.wd[0].over,true);assert.equal(B.od.length,1);assert.equal(B.penal.length,1);assert.equal(B.rt.length,1);assert.equal(B.rt[0].name,'SHREE TRADERS')});
