@@ -89,4 +89,7 @@ Data integrity and irregularity tests (30 Nov 2026): dataint-engine.js (pure, te
 voucher-number gaps per series (counter = the digit run that changes; cancelled numbers from parse skipped.nos left out), duplicate
 numbers and same payment twice, back-dated entries by Tally MASTERID (parse now keeps meta {mid, aid, by} as V[i][5]), Benford first
 digit (Nigrini MAD 0.006 / 0.012 / 0.015; needs 300+ amounts), cash payments of ₹9,000–10,000 (s.36 ITA 2025), round sums, Sundays,
-just under ₹50k / 1 / 2 / 5 lakh. Shown as SIA 240 data checks with details; findings feed SIA 280 red flags and Annexure F.
+just under ₹50k / 1 / 2 / 5 lakh. Changes after entry (audit trail): parse keeps ALTEREDBY as V[i][5].ab; `edits(V)` finds vouchers whose ALTERID is above that of
+vouchers created after them (changed later), how late (after entries dated up to …; a closed month when that is a later month), and
+sweeps of 5+ of one type with consecutive ALTERIDs (renumbering / bulk change) kept apart; for companies it points to TallyPrime Edit Log
+(Companies (Accounts) Rules r.3(1)). Shown as SIA 240 data checks with details; findings feed SIA 280 red flags and Annexure F.

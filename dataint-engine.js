@@ -10,6 +10,14 @@
      0.012 acceptable, 0.015 marginal, above that non-conformity), with the digits that stand out.
    5 Amounts just under a limit: cash payments of ₹9,000–10,000 (the ₹10,000 a day cash limit, s.36 of the Income-tax Act 2025, old
      s.40A(3)) and payments just under round approval figures; round-sum payments and journals; entries on Sundays.
+   6 Changes after entry (audit trail): Tally gives every object a MASTERID when it is created and a new ALTERID, from one rising
+     company-wide counter, every time it is created or changed. A voucher never changed keeps an ALTERID below those of the vouchers
+     created after it; a voucher with an ALTERID above that of a voucher created later was changed after that one was entered. The
+     last unchanged voucher below its ALTERID tells how late the change was: a change made after the following month's vouchers were
+     entered is a change to a period already closed. Many vouchers of one type changed in one sweep (consecutive ALTERIDs) are usually
+     Tally renumbering after an insert or delete, or a bulk alteration, and are shown as one batch. Companies must keep an edit log
+     that cannot be switched off (Companies (Accounts) Rules 2014, rule 3(1), from 1 Apr 2023): the auditor reads the before and
+     after of each change in TallyPrime Edit Log (Alt+Q on the voucher; Edit Log Summary).
    Results are facts for the auditor to follow up, not conclusions. */
 (function (root) {
   const R2 = n => Math.round(n * 100) / 100;
@@ -92,10 +100,31 @@
     const share = band.length ? cashPay.length / band.length : 0;
     return { cashPay, cashShare: R2(share * 100), cashBand: band.length, round, sun, justUnder };
   }
+  /* 6 changes after entry, from MASTERID / ALTERID */
+  function edits(V) {
+    const W = V.filter(v => v[5] && v[5].mid && v[5].aid).sort((a, b) => a[5].mid - b[5].mid); if (W.length < 20) return { usable: false, list: [], batches: [] };
+    const n = W.length, suf = Array(n + 1).fill(Infinity); for (let i = n - 1; i >= 0; i--) suf[i] = Math.min(suf[i + 1], W[i][5].aid);
+    const keep = [], ch = []; for (let i = 0; i < n; i++) (W[i][5].aid > suf[i + 1] ? ch : keep).push(i);
+    const mon = d => String(d || '').slice(0, 7);
+    /* last unchanged voucher created before the change: unchanged ALTERIDs rise with MASTERID, so a binary search finds it */
+    const lastBelow = aid => { let lo = 0, hi = keep.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (W[keep[m]][5].aid < aid) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
+    /* latest voucher date among unchanged vouchers keep[a..b]: sparse table of maxima */
+    const K = keep.map(x => W[x][0]), T = [K]; for (let w = 1; 2 * w <= K.length; w *= 2) { const P = T[T.length - 1], Q = []; for (let q = 0; q + 2 * w <= K.length; q++) Q.push(P[q] > P[q + w] ? P[q] : P[q + w]); T.push(Q); }
+    const maxD = (a, b) => { if (a > b) return ''; const L = 31 - Math.clz32(b - a + 1), P = T[L]; return P[a] > P[b - (1 << L) + 1] ? P[a] : P[b - (1 << L) + 1]; };
+    const firstAfter = i => { let lo = 0, hi = keep.length; while (lo < hi) { const m = (lo + hi) >> 1; if (keep[m] > i) hi = m; else lo = m + 1; } return lo; };
+    let list = ch.map(i => { const v = W[i], k = lastBelow(v[5].aid), j = k >= 0 ? W[keep[k]] : null, p = firstAfter(i), later = Math.max(0, k - p + 1), upto = maxD(p, k);
+      return { d: v[0], vt: v[1], no: v[2], amt: R2(amtOf(v)), aid: v[5].aid, by: v[5].by || '', ab: v[5].ab || '', nar: v[3], later, upto, after: j ? j[1] + ' ' + j[2] : '', closed: !!upto && mon(upto) > mon(v[0]) }; });
+    /* sweeps: 5 or more of one voucher type with ALTERIDs within 3 of each other */
+    const byA = [...list].sort((a, b) => a.aid - b.aid), batches = []; let cur = [];
+    const flush = () => { if (cur.length >= 5) { batches.push({ vt: cur[0].vt, n: cur.length, from: cur.reduce((m, x) => x.d < m ? x.d : m, cur[0].d), to: cur.reduce((m, x) => x.d > m ? x.d : m, cur[0].d), upto: cur[cur.length - 1].upto }); cur.forEach(x => x.batch = true); } cur = []; };
+    for (const x of byA) { const p = cur[cur.length - 1]; if (p && (x.aid - p.aid > 3 || x.vt !== p.vt)) flush(); cur.push(x); } flush();
+    list = list.filter(x => !x.batch).sort((a, b) => (b.closed - a.closed) || b.amt - a.amt);
+    return { usable: true, n, list, batches, closed: list.filter(x => x.closed).length };
+  }
   function run(V, opt = {}) {
     return { n: V.length, from: V[0]?.[0] || '', to: V[V.length - 1]?.[0] || '', gaps: gaps(V, opt.cancelled), dup: duplicates(V), back: backdated(V, opt.lagDays || 7),
-      ben: benford(V.filter(v => /payment|journal|purchase/i.test(v[1])).map(amtOf)), lim: limits(V) };
+      ben: benford(V.filter(v => /payment|journal|purchase/i.test(v[1])).map(amtOf)), lim: limits(V), ed: edits(V) };
   }
-  const api = { run, gaps, duplicates, backdated, benford, limits, seriesOf, BEN };
+  const api = { run, gaps, duplicates, backdated, benford, limits, edits, seriesOf, BEN };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DINT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

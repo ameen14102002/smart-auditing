@@ -37,7 +37,7 @@ function parse(text,o={}){
     const E=[];for(const x of L.match(/<(ALLLEDGERENTRIES|LEDGERENTRIES)\.LIST>[\s\S]*?<\/\1\.LIST>/g)||[]){const l=xtag(x,'LEDGERNAME'),a=num(xtag(x,'AMOUNT'));if(!l||!a)continue;const dp=x.match(/<ISDEEMEDPOSITIVE>(Yes|No)</);E.push([l,(dp?dp[1]==='Yes':a<0)?1:0,R2(Math.abs(a))])}
     /* the stock items' own accounting (purchase / sales ledger inside the inventory lines) */
     for(const x of b.match(/<ACCOUNTINGALLOCATIONS\.LIST>[\s\S]*?<\/ACCOUNTINGALLOCATIONS\.LIST>/g)||[]){const l=xtag(x,'LEDGERNAME'),a=num(xtag(x,'AMOUNT'));if(!l||!a)continue;const dp=x.match(/<ISDEEMEDPOSITIVE>(Yes|No)</);E.push([l,(dp?dp[1]==='Yes':a<0)?1:0,R2(Math.abs(a))])}
-    if(!E.length)continue;const mid=+xtag(b,'MASTERID')||0,aid=+xtag(b,'ALTERID')||0,by=xtag(b,'ENTEREDBY')||xtag(b,'ALTEREDBY')||'';V.push([dayOf(xtag(b,'DATE')),vt,xtag(b,'VOUCHERNUMBER'),(xtag(b,'NARRATION')||'').replace(/\s+/g,' ').slice(0,160),E,(mid||aid||by)?{mid,aid,by}:0])
+    if(!E.length)continue;const mid=+xtag(b,'MASTERID')||0,aid=+xtag(b,'ALTERID')||0,ab=xtag(b,'ALTEREDBY')||'',by=xtag(b,'ENTEREDBY')||ab;V.push([dayOf(xtag(b,'DATE')),vt,xtag(b,'VOUCHERNUMBER'),(xtag(b,'NARRATION')||'').replace(/\s+/g,' ').slice(0,160),E,(mid||aid||by)?{mid,aid,by,ab}:0])
     if(o.max&&V.length>=o.max)break}
   V.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
   return{V,groups,skipped,from:V[0]?.[0]||'',to:V[V.length-1]?.[0]||''}}

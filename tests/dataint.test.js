@@ -18,3 +18,15 @@ test('Benford: natural amounts conform, invented ones do not',()=>{
 test('limits: cash just under ₹10,000, round sums, Sundays, just under approval limits',()=>{
   const V=[v('2026-05-03','Payment',1,9800,{cash:1}),v('2026-05-04','Payment',2,9950,{cash:1}),v('2026-05-05','Payment',3,6000,{cash:1}),v('2026-05-06','Journal',4,200000),v('2026-05-07','Payment',5,49500)];
   const L=D.limits(V);assert.equal(L.cashPay.length,2);assert.equal(L.round.length,1);assert.equal(L.sun.length,1);assert.equal(L.justUnder.length,1)});
+test('changes after entry: ALTERID above later vouchers, closed-period changes, renumbering sweeps kept apart',()=>{
+  const V=[];let aid=0;const m=(d,vt,no,amt,mid)=>{const x=v(d,vt,no,amt,{mid});x[5]={mid,aid:++aid,by:'acct'};return x};
+  for(let i=1;i<=30;i++)V.push(m('2026-04-'+String(i).padStart(2,'0'),'Payment',i,1000*i,i));
+  for(let i=1;i<=20;i++)V.push(m('2026-05-'+String(i).padStart(2,'0'),'Payment',30+i,500,30+i));
+  V[2][5].aid=++aid;V[2][5].ab='owner';                           /* April voucher changed after May was entered */
+  for(let i=1;i<=6;i++)V.push(m('2026-06-0'+i,'Sales',i,800,60+i));
+  for(let i=50;i<56;i++)V[i][5].aid=1000+i-50;                     /* a sweep over six sales vouchers */
+  V.push(m('2026-06-20','Receipt',1,900,80));
+  const E=D.edits(V);assert.equal(E.usable,true);assert.equal(E.list.length,1);assert.equal(E.list[0].no,'3');assert.equal(E.list[0].closed,true);
+  assert.equal(E.list[0].ab,'owner');assert.ok(E.list[0].later>=40);assert.equal(E.batches.length,1);assert.equal(E.batches[0].n,6);
+  const U=[];for(let i=1;i<=25;i++)U.push(m('2026-04-01','Payment',i,100,100+i));assert.equal(D.edits(U).list.length,0);
+  assert.equal(D.edits(V.slice(0,5)).usable,false)});
