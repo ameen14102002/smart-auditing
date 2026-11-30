@@ -125,3 +125,7 @@ Bank statement analytics (30 Nov 2026): dataint `bankScan(rows)` on BRS accounts
 cash withdrawn per FY above ₹1 crore (TDS by the bank, ITA 2025 s.393(3), old 194N), overdrawn days, penal / minimum-balance charges, and
 ₹1 lakh+ out and back within 7 days sharing a name (round tripping). SIA file check "Bank statement: transactions worth a look" (irr: true,
 so it counts as an irregularity test, not a failed data check).
+Related parties (1 Dec 2026): client master "Related parties" (c.rpl, one per line). dataint `related(V,{names})` seeds names from it and
+from capital / current / drawings / director / partner / proprietor / loan-from / remuneration ledgers; lists other party ledgers that
+carry a seed's full name (strong) or a seed's surname / group-firm name, with sales, purchases, paid, received, other. SIA file check
+"Day Book: related parties" (warn only; DOBS key related-parties: s.188, ss.185/186, AS 18 / Ind AS 24).

@@ -41,6 +41,10 @@
      structuring); cash withdrawn in the year above ₹1 crore (TDS by the bank, s.393(3) of the Income-tax Act 2025, old s.194N);
      overdrawn days and penal / minimum-balance charges; the same amount of ₹1 lakh or more sent out and back in within 7 days to or
      from the same name (round tripping).
+  12 Related parties (SIA 280; Companies Act ss.188, 185, 186; AS 18 / Ind AS 24): the people named in the client master, plus those the
+     books name themselves (capital, current, drawings, director, partner, proprietor, loan-from and remuneration ledgers). Every other
+     party ledger carrying one of their full names, or a distinctive surname, or a group firm's name, is listed with its sales,
+     purchases, payments, receipts and other dealings, and the link that brought it in. Undisclosed related parties are the point.
    Results are facts for the auditor to follow up, not conclusions. */
 (function (root) {
   const R2 = n => Math.round(n * 100) / 100;
@@ -241,10 +245,30 @@
     return { n: R.length, from: R[0]?.d || '', to: R[R.length - 1]?.d || '', ret, ours: ret.filter(x => x.ours).length, retChg: retChg.map(r => ({ d: r.d, amt: r.dr, nar: r.nar })), under: under.map(r => ({ d: r.d, amt: r.cr, nar: r.nar })), split,
       wd: Object.entries(wd).map(([fy, amt]) => ({ fy: fy + '-' + String((+fy + 1) % 100).padStart(2, '0'), amt: R2(amt), over: amt > lim })), od: [...od].sort(), penal: penal.map(r => ({ d: r.d, amt: r.dr, nar: r.nar })), rt };
   }
+  /* 12 related parties */
+  const RP_SEED = /\b(capital|current a\/?c|current account|drawings?|director|partner|proprietor|proprietress|karta|loan from|unsecured loan|remuneration|salary to|rent to)\b/i;
+  const COMMON = /^(SHRI|SMT|SRI|MR|MRS|MS|DR|KUMAR|KUMARI|DEVI|BHAI|BEN|BAI|LAL|CHAND|PRASAD|SINGH|ALI|KHAN|MOHAMMED|MOHAMMAD|MOHD|NATH|RAM|RAJ|SONS|TRADERS|ENTERPRISES|INDUSTRIES|AGENCIES|STORES|COMPANY|LIMITED|LTD|PVT|LLP|PRIVATE|INDIA|GROUP|ASSOCIATES|BROTHERS|BROS|AND|THE|LOAN|CAPITAL|CURRENT|DRAWINGS|DIRECTOR|PARTNER|PROPRIETOR|REMUNERATION|SALARY|RENT|ACCOUNT|UNSECURED|FROM|TO|HUF)$/;
+  const toks = n => String(n || '').toUpperCase().replace(/\([^)]*\)/g, ' ').replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(w => w.length >= 3 && !COMMON.test(w));
+  function related(V, opt = {}) {
+    const L = new Set(); for (const v of V) for (const [l] of v[4]) L.add(l);
+    const seeds = []; for (const n of String(opt.names || '').split(/\n|;/).map(x => x.trim()).filter(Boolean)) seeds.push({ name: n, from: 'client master' });
+    for (const l of L) if (RP_SEED.test(l) && !isCash(l) && !isBank(l)) { const nm = l.replace(RP_SEED, ' ').replace(/\b(a\/?c|account|of|to|from|mr|mrs|ms|shri|smt)\b/gi, ' ').replace(/[()\-:.,]/g, ' ').replace(/\s+/g, ' ').trim(); if (toks(nm).length) seeds.push({ name: nm, from: l }); }
+    if (!seeds.length) return { seeds: [], list: [] };
+    const S2 = seeds.map(x => ({ ...x, t: toks(x.name) })).filter(x => x.t.length), sur = {}; for (const x of S2) if (x.t.length >= 2 || /firm|ltd|limited|llp|pvt|private|traders|enterprises|industries|&/i.test(x.name)) { const w = x.t[x.t.length - 1]; (sur[w] = sur[w] || []).push(x); }
+    const seedL = new Set(seeds.map(x => x.from)), out = {};
+    for (const l of L) { if (seedL.has(l) || isCash(l) || isBank(l) || RP_SEED.test(l) || /gst|tds|tcs|cess|sales|purchase|expense|charges|interest|round/i.test(l)) continue; const lt = toks(l); if (!lt.length) continue;
+      let why = ''; for (const x of S2) { if (x.t.length >= 2 && x.t.every(w => lt.includes(w))) { why = 'carries the name ' + x.name + ' (' + x.from + ')'; break; } }
+      if (!why) for (const w of lt) if (sur[w]) { const x = sur[w][0]; why = 'shares the name ' + w.charAt(0) + w.slice(1).toLowerCase() + ' with ' + x.name + ' (' + x.from + ')'; break; }
+      if (why) out[l] = { party: l, why, strong: why.startsWith('carries'), sales: 0, purch: 0, paid: 0, recd: 0, other: 0, n: 0 }; }
+    for (const v of V) { const pay = /payment/i.test(v[1]), rec = /receipt/i.test(v[1]), sal = /sales|credit note/i.test(v[1]), pur = /purchase|debit note/i.test(v[1]);
+      for (const [l, dr, a] of v[4]) { const x = out[l]; if (!x) continue; x.n++; if (sal) x.sales += dr ? a : -a; else if (pur) x.purch += dr ? -a : a; else if (pay && dr) x.paid += a; else if (rec && !dr) x.recd += a; else x.other += a; } }
+    const list = Object.values(out).filter(x => x.n).map(x => ({ ...x, sales: R2(x.sales), purch: R2(x.purch), paid: R2(x.paid), recd: R2(x.recd), other: R2(x.other), tot: R2(Math.abs(x.sales) + Math.abs(x.purch) + x.paid + x.recd + x.other) })).sort((a, b) => (b.strong - a.strong) || b.tot - a.tot);
+    return { seeds: seeds.map(x => x.name + ' (' + x.from + ')'), list };
+  }
   function run(V, opt = {}) {
     return { n: V.length, from: V[0]?.[0] || '', to: V[V.length - 1]?.[0] || '', gaps: gaps(V, opt.cancelled), dup: duplicates(V), back: backdated(V, opt.lagDays || 7),
-      ben: benford(V.filter(v => /payment|journal|purchase/i.test(v[1])).map(amtOf)), lim: limits(V), ed: edits(V), us: users(V), rev: reversals(V), pe: payees(V), ei: einvoice(V, { aato: opt.aato }) };
+      ben: benford(V.filter(v => /payment|journal|purchase/i.test(v[1])).map(amtOf)), lim: limits(V), ed: edits(V), us: users(V), rev: reversals(V), pe: payees(V), ei: einvoice(V, { aato: opt.aato }), rp: related(V, { names: opt.rp }) };
   }
-  const api = { run, gaps, duplicates, backdated, benford, limits, edits, users, reversals, payees, einvoice, bankScan, seriesOf, BEN };
+  const api = { run, gaps, duplicates, backdated, benford, limits, edits, users, reversals, payees, einvoice, bankScan, related, seriesOf, BEN };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DINT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

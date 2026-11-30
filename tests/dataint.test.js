@@ -63,3 +63,10 @@ test('bank statement: bounced cheques both ways, cash just under ₹50,000 and s
   for(let i=0;i<11;i++)R.push(r('2026-07-'+String(i+1).padStart(2,'0'),'CASH WDL SELF',1000000,0));
   const B=D.bankScan(R);assert.equal(B.ret.length,3);assert.equal(B.ours,2);assert.equal(B.ret[0].orig,'2026-05-02');assert.equal(B.retChg.length,1);
   assert.equal(B.under.length,1);assert.equal(B.split.length,1);assert.equal(B.wd[0].over,true);assert.equal(B.od.length,1);assert.equal(B.penal.length,1);assert.equal(B.rt.length,1);assert.equal(B.rt[0].name,'SHREE TRADERS')});
+test('related parties: from capital and director ledgers and the client master, by full name, surname or group firm',()=>{
+  const V=[['2026-04-01','Journal','J/1','',[['Rakesh Agarwal Capital A/c',0,100000],['Cash',1,100000]],0],['2026-04-02','Payment','P/1','',[['Director Remuneration - Sunita Agarwal',1,50000],['HDFC Bank',0,50000]],0],
+    ['2026-04-05','Purchase','B/1','',[['Purchase GST 18%',1,300000],['Agarwal Textiles',0,300000]],0],['2026-04-08','Payment','P/2','',[['Agarwal Textiles',1,300000],['HDFC Bank',0,300000]],0],
+    ['2026-04-09','Sales','S/1','',[['Meera Fabrics LLP',1,120000],['Sales',0,120000]],0],['2026-04-10','Sales','S/2','',[['Kiran Stores',1,90000],['Sales',0,90000]],0]];
+  const R=D.related(V,{names:'Meera Fabrics LLP'});assert.deepEqual(R.list.map(x=>x.party).sort(),['Agarwal Textiles','Meera Fabrics LLP']);
+  const a=R.list.find(x=>x.party==='Agarwal Textiles');assert.equal(a.purch,300000);assert.equal(a.paid,300000);assert.match(a.why,/Agarwal/);
+  assert.equal(D.related(V,{}).list.length,1)});
