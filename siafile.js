@@ -275,5 +275,5 @@
     siaCommDel: t => { const a = A(), L = [...(sia(a).comms || [])]; L.splice(+t.dataset.v, 1); save(a, { comms: L }); render(); },
     siaLetter: () => { const a = A(), c = S.clients.find(x => x.id === a.clientId) || {}, w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to open the letter'); w.document.write(letterHtml(a, c, sia(a).letter || {})); w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 400); }
   });
-  window.siaTab = siaTab; window.siaConformance = conformance; window.SIA_LIST = SIAS; window.SIA_ST = ST;
+  window.siaCheckState = (a, k) => { const o = raisedFor(a, k); return { raised: o ? o.title : '', expl: ((sia(a).dexpl || {})[dkey(k)] || '').trim() }; }; window.siaTab = siaTab; window.siaConformance = conformance; window.SIA_LIST = SIAS; window.SIA_ST = ST;
 })();
