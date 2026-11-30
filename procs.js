@@ -34,6 +34,7 @@ const UNI={
   payroll:{cat:'people',covers:['Joiners and leavers','Attendance and leave','Salary computation and revisions','PF, ESI, professional tax','TDS on salary','Full and final settlement','Bonus and gratuity'],procs:['comp']},
   stat:{cat:'comp',covers:['GST returns and payments','TDS / TCS deposits and returns','Advance tax','PF and ESI','Company law filings','Annual returns (GSTR-9, income-tax)'],procs:['comp']},
   gov:{cat:'gov',covers:['Board and committee approvals','Related party transactions','Policies and delegation of authority','Vigil mechanism','CSR'],procs:[]},
+  dpdp:{cat:'comp',covers:['Data map and purposes','Notice and consent','Children\'s data','Security safeguards and logs','Breach reporting (72 hours)','Processor contracts','Retention and erasure','Rights and grievances'],procs:[]},
   itgc:{cat:'gov',covers:['User access and passwords','Segregation of duties','Backups and recovery','Change management','Audit trail in the accounting software'],procs:[]},
   rbia:{cat:'sector',covers:['Credit appraisal and sanction','Disbursement','Asset classification and provisioning','KYC / AML','RBI returns'],procs:[]},
   broker:{cat:'sector',covers:['Client funds and securities','KYC','Margins','Exchange / depository reports'],procs:[]}};

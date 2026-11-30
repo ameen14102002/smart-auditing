@@ -102,3 +102,10 @@ loan ledgers (NOTPARTY) left out. Shown as SIA 240 data checks with details; fin
 Each data check with findings has "Raise observation" (siafile `raiseFromCheck`: title, criteria, effect, recommendation from `DOBS` by
 check key, condition from its findings; observation carries `dck`) or a "why not raised" note (a.sia.dexpl); SIA 240 stays part-met
 while a check's findings are neither raised nor explained.
+Personal data protection (research 30 Nov 2026): audit type `dpdp` "Personal data protection (DPDP Act)" (logic.js TEMPLATES, 15 steps with
+DPDP Act 2023 sections and DPDP Rules 2025 rules: data map, lawful ground, r.3 notice, withdrawal, s.9 / r.10 children, s.8(5) / r.6
+safeguards, one-year logs, s.8(6) / r.7 breach within 72 hours (CERT-In 6 hours), s.8(2) processors, s.8(7) / r.8 erasure, contact and
+grievances, rights ss.11–14, s.16 transfers, s.10 SDF); applicability "DPDP Act: personal data protection" (yes with employees or
+individual customers, else check) and a roadmap item "DPDP readiness review before 13 May 2027"; UNI scope, quality.js risks and bizdocs
+documents. Dates: Rules notified 13 Nov 2025; Consent Manager rule from 13 Nov 2026; every other duty from 13 May 2027 (MeitY consulted on
+shortening it in Jan 2026; no change notified as of late Oct 2026). Update the dates here and in logic.js if MeitY notifies a change.
