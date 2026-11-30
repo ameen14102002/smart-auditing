@@ -383,7 +383,7 @@ function mandatory(c){
 function mandCard(c){
   const m=mandatory(c),tag={done:'<span class="tag g">Done</span>',doing:'<span class="tag y">In progress</span>',todo:'<span class="tag r">To do</span>',opt:'<span class="tag n">Optional</span>'};
   return `<div class="panel" style="margin:12px 0 4px;padding:12px 16px"><div class="row" style="gap:10px;margin-bottom:6px"><b class="sp">Mandatory procedures</b>${m.done?'<span class="tag g">Complete</span>':'<span class="small muted">Needed before the audit is reported</span>'}</div>
-   ${[['vouching','Vouching',m.vouch,'SIA 320 evidence · SIA 5 sampling'],['recon','GST reconciliations (GSTR-1, 2B, 3B)',m.gst,'SIA 150 compliance with laws'],['recon','TDS vs books',m.tds,'']].map(([tab,l,x,ref])=>`<div class="row small" style="gap:10px;padding:3px 0">${tag[x.st]}<a href="#" data-act="tab" data-tab="${tab}"${tab==='recon'&&l.startsWith('TDS')?' data-rt="r5"':''}><b>${l}</b></a><span class="muted">${esc(x.text)}</span>${ref?`<span class="tag n" style="margin-left:auto">${ref}</span>`:''}</div>`).join('')}</div>`}
+   ${[['vouching','Vouching',m.vouch,'SIA 230 evidence · SIA 230 sampling'],['recon','GST reconciliations (GSTR-1, 2B, 3B)',m.gst,'SIA 160 compliance with laws'],['recon','TDS vs books',m.tds,'']].map(([tab,l,x,ref])=>`<div class="row small" style="gap:10px;padding:3px 0">${tag[x.st]}<a href="#" data-act="tab" data-tab="${tab}"${tab==='recon'&&l.startsWith('TDS')?' data-rt="r5"':''}><b>${l}</b></a><span class="muted">${esc(x.text)}</span>${ref?`<span class="tag n" style="margin-left:auto">${ref}</span>`:''}</div>`).join('')}</div>`}
 
 /* ---------- in-app click-to-fetch of GST returns ----------
    Replaces the old "Get from 1Go" handover: the app builds the GST portal's

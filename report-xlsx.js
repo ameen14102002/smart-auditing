@@ -311,7 +311,7 @@ function coverSheet(audits,cl,sheets,procs,op){const W=[2,19,19,19,19,19,19,19,1
   line([[1,4,'The client','thead'],[5,4,'The engagement','thead']],24);
   for(let i=0;i<L.length;i++){const z=i%2?'Z':'',lt=xLines(L[i][1],38,false),rt=xLines(R[i][1],38,false);
     line([[1,2,L[i][0],'lblP'],[3,2,L[i][1],'cell'+z],[5,2,R[i][0],'lblP'],[7,2,R[i][1]||'',R[i][1]||!R[i][0]?'cell'+z:'in']],Math.max(20,Math.max(lt,rt)*13+7))}
-  x.gap(6);const bas='Basis: Standards on Internal Audit (SIA) issued by ICAI; the report follows the SIA 370 structure. Figures are taken from the client\'s books and the government portals listed in the sheet "Documents used".';
+  x.gap(6);const bas='Basis: Standards on Internal Audit (SIA) issued by ICAI; the report follows the SIA 310 structure. Figures are taken from the client\'s books and the government portals listed in the sheet "Documents used".';
   const rb=line([[1,8,bas,'note']],xLines(bas,150,false)*14+6);
   /* contents: on a page of its own when printed */
   x.breaks=[x.rows.length];x.gap(10);x.fill('Contents','sect',24);x.gap(6);

@@ -8,17 +8,17 @@
    the words its credits carry. Bank: a statement here, or the one already in the BRS. Optional: the acquirer's settlement report
    (MPR) per channel, checked transaction by transaction. */
 TEMPLATES.pos={name:'POS, card and UPI collections',items:[
-  ['Every POS, card and UPI collection in the sales register is credited in the bank, net of the agreed charges','SIA 320 · SA 500'],
+  ['Every POS, card and UPI collection in the sales register is credited in the bank, net of the agreed charges','SIA 230 · SA 500'],
   ['Each day\'s settlement received on its due date (T+1 / same day / instant) as per the acquirer agreement; delays followed up','Acquirer agreement'],
   ['Charges (MDR) agree with the agreement: RuPay debit and UPI up to ₹2,000 nil; UPI above ₹2,000 0.4% (cap ₹300) only from the date NPCI notifies (deferred on 13 Oct 2026); debit cards within RBI caps','RBI DPSS.CO.PD 1633/2017 · S.O. 5067(E) 2026 · NPCI'],
   ['GST at 18% on the charges taken as input credit, with the acquirer\'s monthly invoice on file','CGST Act s.16'],
   ['Charges booked in the books (bank charges / commission), not netted off sales','AS 9 / Ind AS 115'],
-  ['POS / card / UPI clearing ledgers nil at the end of the period except settlements in transit','SIA 320'],
-  ['Refunds, voids and chargebacks traced to the sales returns and approved','SIA 320'],
+  ['POS / card / UPI clearing ledgers nil at the end of the period except settlements in transit','SIA 230'],
+  ['Refunds, voids and chargebacks traced to the sales returns and approved','SIA 230'],
   ['Settlement credits with no sale behind them explained (other branch, other terminal, deposit)','SA 240'],
   ['Terminal rent, minimum-volume charges and annual fees as per the agreement','Acquirer agreement']]};
 UNI.pos={cat:'fin',covers:['Card and UPI sales vs bank credits','Settlement days','Charges (MDR) and GST','Clearing ledgers','Refunds and chargebacks','Unexplained credits'],procs:['pos']};
-PR.pos={n:'POS, card and UPI reconciliation',ref:'SIA 320 · RBI MDR · NPCI',why:'Every day\'s card and UPI sales traced to the bank credit, with the charges the bank should take and the day it should pay.'};
+PR.pos={n:'POS, card and UPI reconciliation',ref:'SIA 230 · RBI MDR · NPCI',why:'Every day\'s card and UPI sales traced to the bank credit, with the charges the bank should take and the day it should pay.'};
 for(const u of ['cash','o2c'])if(UNI[u]&&!UNI[u].procs.includes('pos'))UNI[u].procs.push('pos');
 PK.splice(PK.includes('brs')?PK.indexOf('brs')+1:PK.length,0,'pos');
 

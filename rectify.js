@@ -1,10 +1,10 @@
 /* Smart Auditing — the rectification loop: Find → Prove → Discuss → Fix → Re-test.
    Auditor + Analyser + Developer, in one module:
-   - Materiality (SIA 320): overall / performance / trivial, from the client master, linked to findings.
-   - Journal-entry testing (SIA 11 / fraud): period-end cut-off, round sums, large, Sunday, narration keywords, duplicates.
+   - Materiality (SIA 230): overall / performance / trivial, from the client master, linked to findings.
+   - Journal-entry testing (SIA 280 / fraud): period-end cut-off, round sums, large, Sunday, narration keywords, duplicates.
    - Findings hub: every exception from every procedure in one list, one click to a draft finding.
-   - Finding quality gate (SIA 370): no finding goes to management until cause, effect, recommendation, owner and date are filled.
-   - Closure enforcement (SIA 390): high-risk findings cannot close without evidence and a re-test note.
+   - Finding quality gate (SIA 310): no finding goes to management until cause, effect, recommendation, owner and date are filled.
+   - Closure enforcement (SIA 310): high-risk findings cannot close without evidence and a re-test note.
    - Escalation + Audit Committee pack: repeat / overdue high findings escalate to the Audit Committee.
    - Confirmation tracker, approved audit plan, report lock with version history, reviewer gate before reporting.
    The pure core at the top is testable in Node (tests/rectify.test.js); browser wiring below it is guarded. */
@@ -13,7 +13,7 @@
 
 /* Materiality in ₹. Benchmarks (₹ crore on the client master): 1% of turnover,
    5% of profit before tax (if positive), 1% of net worth. Overall is the lowest
-   available benchmark; performance 60%, trivial 5% (SIA 320). An auditor override
+   available benchmark; performance 60%, trivial 5% (SIA 230). An auditor override
    on the client (c.mat.overall, in ₹) wins. */
 function matOf(c){
   c=c||{};const cr=n=>+c[n]||0;
@@ -53,7 +53,7 @@ function journalTest(rows,opts){
   const narr=D.filter(x=>/adjust|provision|reversal|suspense|write.?off|transfer|rectif|adhoc|ad hoc|balancing|true.?up/i.test(x.nar));
   const seen={},dup=[];for(const x of D){const k=(x.party||'').toLowerCase()+'|'+x.amount+'|'+x.d;(seen[k]=seen[k]||[]).push(x)}for(const k in seen)if(seen[k].length>1)dup.push(...seen[k]);
   return{rows:D.length,res:[
-    pack('cutoff','Period-end and cut-off entries','Entries in the last 5 or first 3 days of a month. Check sales, purchases and journals around the period end for cut-off errors and management override (SIA 11).',cutoff),
+    pack('cutoff','Period-end and cut-off entries','Entries in the last 5 or first 3 days of a month. Check sales, purchases and journals around the period end for cut-off errors and management override (SIA 280).',cutoff),
     pack('round','Round-sum journals','Amounts of ₹10,000 or more in exact thousands; often estimates, provisions or unsupported entries.',round),
     pack('large','Journals at or above overall materiality',mat>0?`Entries of ${mat.toLocaleString('en-IN')} or more (overall materiality). Vouch each one in full.`:'Set overall materiality on the client to run this test.',large),
     pack('sunday','Entries dated on a Sunday','Check for back-dated or unauthorised postings.',sunday),
@@ -61,7 +61,7 @@ function journalTest(rows,opts){
     pack('duplicate','Duplicate journals','Same party, amount and date more than once.',dup)]};
 }
 
-/* Finding quality gate (SIA 370): criteria, condition, cause, effect, recommendation,
+/* Finding quality gate (SIA 310): criteria, condition, cause, effect, recommendation,
    plus owner and target date, are required before a finding goes to management. */
 const FINDING_FIELDS=[['title','Title'],['condition','Condition'],['criteria','Criteria'],['cause','Cause'],['effect','Effect'],['rec','Recommendation'],['owner','Action owner'],['due','Target date']];
 function findingGaps(o){
@@ -69,12 +69,12 @@ function findingGaps(o){
 }
 function findingReady(o){return findingGaps(o).length===0}
 
-/* Closure enforcement (SIA 390): high risk needs evidence and a re-test note. */
+/* Closure enforcement (SIA 310): high risk needs evidence and a re-test note. */
 function closureGaps(o){
   o=o||{};const g=[];
   if(o.rating==='H'&&!(o.evidence||[]).length)g.push('High-risk closure needs evidence attached');
   if(o.rating==='H'&&!String(o.verify?.note||'').trim())g.push('High-risk closure needs a re-test note (what was seen)');
-  if(o.status==='Closed'&&!o.verify)g.push('Closure not verified (SIA 390)');
+  if(o.status==='Closed'&&!o.verify)g.push('Closure not verified (SIA 310)');
   return g;
 }
 
@@ -112,7 +112,7 @@ if(typeof document!=='undefined'){
 /* ---------- materiality ---------- */
 function matPanel(c){
   const m=matOf(c);
-  return `<div class="panel" style="margin-top:14px"><h3>Materiality (SIA 320)</h3>
+  return `<div class="panel" style="margin-top:14px"><h3>Materiality (SIA 230)</h3>
    <p class="small muted" style="margin:-4px 0 8px">Overall materiality drives sample sizes and whether a finding matters. Suggested from the client master: ${m.bench.length?m.bench.map(b=>`${esc(b.name)} = ${inr(b.v)}`).join(' · '):'no benchmarks (enter last year figures)'}.</p>
    <div class="kpis"><div class="kpi"><b>${m.overall?inr(m.overall):'—'}</b><span>Overall · ${esc(m.basis)}</span></div><div class="kpi"><b>${m.perf?inr(m.perf):'—'}</b><span>Performance (60%)</span></div><div class="kpi"><b>${m.trivial?inr(m.trivial):'—'}</b><span>Trivial (5%)</span></div></div>
    <div class="form" style="margin-top:10px"><label class="f">Overall materiality (₹)<input id="mat-overall" type="number" min="0" step="any" value="${c.mat?.overall||m.overall||''}" placeholder="Leave blank for the suggested figure"></label>
@@ -133,21 +133,21 @@ function hubExceptions(a,c){
     for(const r of(a.tests?.res||[]))if(r.total)push(r.name+' in '+a.title.toLowerCase(),`${r.total} entries found in ${a.tests.file} (${a.tests.rows} rows). Examples: `+r.hits.slice(0,3).map(h=>`${h.date} ${h.party} ${inr(h.amount)}`).join('; ')+'.',r.why,r.hits.reduce((s,h)=>s+(+h.amount||0),0),r.total>=10?'H':r.total>=3?'M':'L','tests');
     for(const r of(a.journal?.res||[]))if(r.total)push('Journal testing: '+r.name,`${r.total} journal entries flagged in ${a.journal.file} (${a.journal.rows} rows). Examples: `+r.hits.slice(0,3).map(h=>`${h.date} ${h.party} ${inr(h.amount)}`).join('; ')+'.',r.why,r.hits.reduce((s,h)=>s+(+h.amount||0),0),r.total>=10?'H':'M','tests');
     for(const ac of(d.brs?.accts||[])){const r=brsCalc(ac,d);
-      if(r.stale?.length)push('Stale cheques in '+ac.name,`${r.stale.length} cheques issued over 3 months ago not presented (${inr(R2(r.stale.reduce((s,x)=>s+x.amt,0)))}).`,'Cheques outstanding over 3 months are stale and should be reversed / written back after follow-up (SIA 320).',r.stale.reduce((s,x)=>s+x.amt,0),'M','brs');
+      if(r.stale?.length)push('Stale cheques in '+ac.name,`${r.stale.length} cheques issued over 3 months ago not presented (${inr(R2(r.stale.reduce((s,x)=>s+x.amt,0)))}).`,'Cheques outstanding over 3 months are stale and should be reversed / written back after follow-up (SIA 230).',r.stale.reduce((s,x)=>s+x.amt,0),'M','brs');
       if(r.diff!=null&&Math.abs(r.diff)>1)push('Unexplained BRS difference in '+ac.name,`Balance as per books differs from the reconciled bank balance by ${inr(Math.abs(r.diff))} as on ${r.asOf}.`,'The bank reconciliation must agree to the books; every difference needs an entry or an explanation.',Math.abs(r.diff),'H','brs');}
     for(const x of(d.cash?.counts||[])){const r=cashCalc(x);if(r.diff!=null&&Math.abs(r.diff)>1)push('Physical cash difference',`Cash counted ${inr(r.phy)} plus IOUs ${inr(r.iou)} against cash book ${inr(r.book)}: difference ${inr(Math.abs(r.diff))} on ${x.date||''}.`,'Physical cash must agree with the cash book; shortages need investigation and approval.',Math.abs(r.diff),'H','cash');}
     for(const s of['dr','cr']){const names=[...new Set([...Object.keys(d.led?.[s]||{}),...Object.keys(d.party[s].P)])];
       for(const n of names.slice(0,60)){const r=partyCalc(d,s,n);
         if(s==='cr'&&r.over45>0)push('MSME dues over 45 days: '+n,`Supplier balance ${inr(r.book)} with ${inr(r.over45)} outstanding over 45 days.`,'MSME dues must be paid within 45 days; interest under the MSMED Act is payable on delay.',r.over45,'H','crs');
-        if(r.age&&r.age[4]>0)push((s==='dr'?'Debtor':'Creditor')+' over 180 days: '+n,`Balance ${inr(r.book)} with ${inr(r.age[4])} outstanding over 180 days.`,'Old balances need recovery action and, for debtors, provision review (SIA 320).',r.age[4],'M',s==='dr'?'drs':'crs');}}
+        if(r.age&&r.age[4]>0)push((s==='dr'?'Debtor':'Creditor')+' over 180 days: '+n,`Balance ${inr(r.book)} with ${inr(r.age[4])} outstanding over 180 days.`,'Old balances need recovery action and, for debtors, provision review (SIA 230).',r.age[4],'M',s==='dr'?'drs':'crs');}}
     const comp=compRows(c,d).rows.filter(r=>r.st==='late'||r.st==='over');
-    if(comp.length)push('Statutory filings late or overdue',`${comp.length} return(s) / payment(s) late or not filed: `+comp.slice(0,4).map(r=>`${r.what} (${r.per}, due ${r.due})`).join('; ')+'.','Returns and payments must be filed / paid by their due dates; interest and late fees apply (SIA 150).',0,'H','comp');
+    if(comp.length)push('Statutory filings late or overdue',`${comp.length} return(s) / payment(s) late or not filed: `+comp.slice(0,4).map(r=>`${r.what} (${r.per}, due ${r.due})`).join('; ')+'.','Returns and payments must be filed / paid by their due dates; interest and late fees apply (SIA 160).',0,'H','comp');
     const ar=arCalc(c);const unexpl=ar.rows.filter(x=>x.flag.length&&!d.ar?.notes?.[x.m]);
-    if(unexpl.length)push('Unexplained analytical review months',unexpl.map(x=>`${mLabel(x.m)}: ${x.flag.join(', ')}`).join('; ')+'.','Unusual month-wise movements must be explained and evidenced (SIA 6).',0,'M','ar');
+    if(unexpl.length)push('Unexplained analytical review months',unexpl.map(x=>`${mLabel(x.m)}: ${x.flag.join(', ')}`).join('; ')+'.','Unusual month-wise movements must be explained and evidenced (SIA 230).',0,'M','ar');
     const rd=rdoc(c);
     if(rd)for(const k of['r1','r2','r3','r4']){const r=recon(rd,k);if(r.state==='bad')push('GST reconciliation: '+RC[k],`Difference in tax ${inr(Math.abs(r.diffTax||0))} across ${r.both.length} month(s); ${r.bad} month(s) differ.`,'Books and portal returns must agree; differences need rectification or reversal (CGST Act).',Math.abs(r.diffTax||0),'H','gst');}
     const vd=vdoc(c);
-    if(vd)for(const k of Object.keys(vd.types||{})){const r=vResults(vd.types[k]);if(r.total&&r.done===r.total&&!r.ok)push('Vouching projected error exceeds tolerable: '+VSHORT[k],`Projected misstatement ${inr(Math.round(r.proj))} against tolerable ${inr(Math.round(r.TM))} (${r.ex} exceptions in ${r.total} vouched).`,'Projected error above tolerable error needs more testing or a qualified conclusion (SIA 5).',r.proj,'H','vouch');}
+    if(vd)for(const k of Object.keys(vd.types||{})){const r=vResults(vd.types[k]);if(r.total&&r.done===r.total&&!r.ok)push('Vouching projected error exceeds tolerable: '+VSHORT[k],`Projected misstatement ${inr(Math.round(r.proj))} against tolerable ${inr(Math.round(r.TM))} (${r.ex} exceptions in ${r.total} vouched).`,'Projected error above tolerable error needs more testing or a qualified conclusion (SIA 230).',r.proj,'H','vouch');}
   }catch(e){}
   return L.sort((x,y)=>'HML'.indexOf(x.rating)-'HML'.indexOf(y.rating)||y.amount-x.amount).slice(0,40);
 }
@@ -204,7 +204,7 @@ function acPackBody(c){
    <h2>4. Actions past the agreed date (${overdue.length})</h2>${overdue.length?`<table><thead><tr><th>Finding</th><th>Rating</th><th>Owner</th><th>Agreed date</th><th>Days late</th></tr></thead><tbody>${overdue.map(o=>`<tr><td>${esc(o.title)}</td><td>${RLABEL[o.rating]}</td><td>${esc(o.owner||'—')}</td><td>${fmtD(o.due)}</td><td>${dayDiff(today(),o.due)}</td></tr>`).join('')}</tbody></table>`:'<p>None.</p>'}
    <h2>5. Statutory compliance exceptions (${comp.length})</h2>${comp.length?`<table><thead><tr><th>Return / payment</th><th>Period</th><th>Due</th><th>Status</th></tr></thead><tbody>${comp.map(r=>`<tr><td>${esc(r.what)}</td><td>${esc(r.per)}</td><td>${fmtD(r.due)}</td><td>${r.st==='late'?'Late by '+r.late+' days':'Overdue'}</td></tr>`).join('')}</tbody></table>`:'<p>None.</p>'}
    <h2>6. Escalated to the Audit Committee (${esc.length})</h2>${esc.length?`<ul>${esc.map(o=>`<li>${esc(o.title)} — escalated ${o.escalatedAt?fmtD(o.escalatedAt.slice(0,10)):''}</li>`).join('')}</ul>`:'<p>None.</p>'}
-   <p class="small">Prepared by internal audit. Findings are closed only after verification matched to risk (SIA 390): high risk re-tested, medium with documentary proof, low with management confirmation.</p>`;
+   <p class="small">Prepared by internal audit. Findings are closed only after verification matched to risk (SIA 310): high risk re-tested, medium with documentary proof, low with management confirmation.</p>`;
 }
 function escalationPanel(){
   const all=S.observations.map(o=>({...o,repeat:!!repeatOf(o)}));
@@ -220,7 +220,7 @@ function escalationPanel(){
 /* ---------- journal testing panel (in the Data tests tab) ---------- */
 function journalPanel(a,c){
   const J=a.journal,m=matOf(c);
-  return `<div class="panel" style="margin-top:14px"><h3>Journal-entry testing (SIA 11 · fraud)</h3>
+  return `<div class="panel" style="margin-top:14px"><h3>Journal-entry testing (SIA 280 · fraud)</h3>
    <p class="small muted" style="margin:-4px 0 8px">Upload the journal / ledger export (Excel or CSV: date, voucher no., party, ledger, amount, narration). Tests period-end cut-off, round sums, entries at or above overall materiality (${m.overall?inr(m.overall):'set materiality first'}), Sundays, adjustment / suspense narrations and duplicates.</p>
    <label class="drop" data-drop="journal">${ic('up')}<b>Upload journals to test</b><span class="small">Same columns as the ledger test above.</span><input type="file" data-file="journal" accept=".csv,.xlsx,.xls" hidden></label>
    ${J?`<p class="small muted">${esc(J.file)} · ${J.rows} journal entries tested on ${fmtD(J.at)}</p><div class="grid3">${J.res.map(r=>`<div class="card"><div class="row"><b class="sp">${esc(r.name)}</b>${r.total?`<span class="tag r">${r.total} found</span>`:'<span class="tag g">None</span>'}</div><div class="small muted" style="margin-top:4px">${esc(r.why)}</div>
@@ -237,11 +237,11 @@ if(typeof signoffTab==='function'){const _st=signoffTab;signoffTab=safe(function
   return _st(a)+(c?matSummary(c):'')+`<div class="panel" style="margin-top:14px"><h3>Report lock & version history</h3><p class="small muted" style="margin:-4px 0 8px">${['Reported','Closed'].includes(a.stage)?`<span class="tag g">Locked at ${esc(a.stage)}</span> `:'Not locked yet. '}A snapshot is kept every time the audit is reported or closed; restoring a version keeps the current state in history too.</p>
   ${vers.length?`<div class="scroll"><table class="stack"><thead><tr><th>Snapshot</th><th>By</th><th>Stage then</th><th></th></tr></thead><tbody>${vers.slice().reverse().map((v,i)=>`<tr><td>${fmtD((v.at||'').slice(0,10))}</td><td>${esc(who(v.by))}</td><td>${esc(v.stage||'')}</td><td><button class="btn ghost sm" data-act="verRestore" data-i="${vers.length-1-i}">Restore</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="small muted">No snapshots yet.</p>'}</div>`},_st)}
 if(typeof atrTab==='function'){const _at=atrTab;atrTab=safe(function(c){const gaps=S.observations.filter(o=>o.clientId===c.id).flatMap(o=>closureGaps(o).map(g=>({o,g})));
-  return _at(c)+(gaps.length?`<div class="panel" style="margin-top:14px"><h3>Closure gaps (SIA 390)</h3><ul class="small" style="margin:0;padding-left:18px">${gaps.map(x=>`<li><a href="#obs-${x.o.id}">${esc(x.o.title)}</a> — ${esc(x.g)}</li>`).join('')}</ul></div>`:'')},_at)}
+  return _at(c)+(gaps.length?`<div class="panel" style="margin-top:14px"><h3>Closure gaps (SIA 310)</h3><ul class="small" style="margin:0;padding-left:18px">${gaps.map(x=>`<li><a href="#obs-${x.o.id}">${esc(x.o.title)}</a> — ${esc(x.g)}</li>`).join('')}</ul></div>`:'')},_at)}
 if(typeof vObs==='function'){const _vo=vObs;vObs=safe(function(){
   const isNew=ui.id==='new',o=isNew?ui.draft:S.observations.find(x=>x.id===ui.id);if(!o)return _vo();
   const c=S.clients.find(x=>x.id===o.clientId),m=c?matOf(c):null,ma=m?matAssess(o.amount,m):null,gaps=findingGaps(o);
-  const gate=`<div class="panel" style="margin-bottom:14px"><h3>Finding quality gate (SIA 370)</h3>
+  const gate=`<div class="panel" style="margin-bottom:14px"><h3>Finding quality gate (SIA 310)</h3>
    <p class="small muted" style="margin:-4px 0 8px">A finding goes to management only when every part is filled. ${gaps.length?`<b style="color:var(--hi)">Missing: ${gaps.join(', ')}.</b>`:'<b style="color:var(--ok)">Complete — ready for management.</b>'} ${m&&o.amount?`Amount ${inr(o.amount)}: <b>${esc(ma.label)}</b>.`:''}</p>
    <div class="row" style="gap:6px">${FINDING_FIELDS.map(([k,l])=>`<span class="tag ${String(o[k]||'').trim()?'g':'r'}">${String(o[k]||'').trim()?'✓':'✗'} ${l}</span>`).join('')}</div></div>`;
   return gate+_vo()},_vo)}

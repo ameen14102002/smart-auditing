@@ -22,7 +22,7 @@ An internal audit workbench for Indian CA firms and in-house audit teams. It run
 
 **Roadmap: quarter, half-year or year.** Generate asks which period. Work is split by month, most important first: planning, opening balances, a statutory dues health-check and catch-up in the first month; vouching, GST & TDS, cash & bank and due dates every month; focus areas by risk score (high first and again each quarter, medium twice, low once, at most two a month); calendar work in its month (half-year confirmations, tax audit readiness, GSTR-9, company filings, year-end verification).
 
-**Follow-up (SIA 390).** Each client's Action taken tab tracks open findings, days past the agreed date, high-risk items to escalate, repeat findings (the same issue raised before), and closure verified by risk (re-test, documentary proof or management confirmation). The Monthly report tab builds one report for management: audits of the month, procedures, findings, open earlier findings and compliance exceptions.
+**Follow-up (SIA 310).** Each client's Action taken tab tracks open findings, days past the agreed date, high-risk items to escalate, repeat findings (the same issue raised before), and closure verified by risk (re-test, documentary proof or management confirmation). The Monthly report tab builds one report for management: audits of the month, procedures, findings, open earlier findings and compliance exceptions.
 
 **Data tests** also include Benford's law (first digits) and bills split just under approval limits.
 
@@ -65,7 +65,7 @@ An internal audit workbench for Indian CA firms and in-house audit teams. It run
    - **Findings:** condition, criteria, cause, effect, rating, action plan and linked evidence.
    - **Sign-off:** preparer and reviewer (SIA 350).
    - **Report:** see below.
-5. **Report.** Built in the SIA 370 structure:
+5. **Report.** Built in the SIA 310 structure:
    - Cover details and executive summary.
    - Scope, with the regulatory context for that process.
    - Approach.
@@ -112,7 +112,7 @@ Thresholds are as of November 2026. The applicability results are a planning gui
 | `logic.js` | Data, storage, sign-in, applicability rules, roadmap, data tests, evidence storage |
 | `ui.js` | Views, routing (URL hash), events, report builder |
 | `vouching.js` | Voucher import (Tally XML, CSV, Excel), analysis, sampling, vouching worksheet |
-| `rectify.js` | The rectification loop: materiality (SIA 320), journal-entry testing (SIA 11), findings hub, finding quality gate (SIA 370), closure enforcement (SIA 390), escalation + Audit Committee pack, confirmation tracker, plan approval, report lock with versions |
+| `rectify.js` | The rectification loop: materiality (SIA 320), journal-entry testing (SIA 280), findings hub, finding quality gate (SIA 310), closure enforcement (SIA 310), escalation + Audit Committee pack, confirmation tracker, plan approval, report lock with versions |
 | `tests/rectify.test.js` | Unit tests for the rectification core (`npm test`, no dependencies) |
 | `supabase/migrations/` | Database schema, access rules, evidence bucket and policies |
 | `.github/workflows/pages.yml` | Deploys the site to GitHub Pages on every push to `main` |
@@ -189,11 +189,11 @@ JSON months outlived the 2-hour request and Smart Auditing waited on "working". 
 
 Every exception from every procedure lands in the **Findings hub** (top of each audit's Programme tab), with its amount assessed against **materiality** (overall / performance / trivial, SIA 320, suggested from the client master and overridable per client). One click raises a draft finding.
 
-- **Prove (SIA 370):** the finding quality gate blocks sending a finding to management until title, condition, criteria, cause, effect, recommendation, owner and target date are all filled. The gate panel on each observation shows what is missing.
-- **Journal-entry testing (SIA 11):** in the Data tests tab, upload the journal export — period-end cut-off, round sums, entries at or above overall materiality, Sundays, adjustment / suspense narrations and duplicates are flagged, each with one-click findings.
+- **Prove (SIA 310):** the finding quality gate blocks sending a finding to management until title, condition, criteria, cause, effect, recommendation, owner and target date are all filled. The gate panel on each observation shows what is missing.
+- **Journal-entry testing (SIA 280):** in the Data tests tab, upload the journal export — period-end cut-off, round sums, entries at or above overall materiality, Sundays, adjustment / suspense narrations and duplicates are flagged, each with one-click findings.
 - **Discuss (SIA 360):** the management link now refuses incomplete findings; responses flow back into the observations.
 - **Fix:** Action taken tracks owner and agreed date; the Home page escalates high-risk findings over 30 days late and repeat findings to the **Audit Committee**, with a one-click **Audit Committee pack** (scope, materiality, opinion with stated criteria, key findings, overdue actions, compliance exceptions).
-- **Re-test (SIA 390):** high-risk findings cannot close without evidence attached and a re-test note; the Action taken tab lists every closure gap.
+- **Re-test (SIA 310):** high-risk findings cannot close without evidence attached and a re-test note; the Action taken tab lists every closure gap.
 - **Discipline:** reviewer sign-off is required before an audit can be Reported; reporting or closing keeps a version snapshot (restorable, history preserved); confirmations are tracked per party; the audit plan approval and independence are recorded per client.
 
 Run the tests with `npm test` (Node 18+, no dependencies). CI (`.github/workflows/test.yml`) syntax-checks all JS and runs them on every push.

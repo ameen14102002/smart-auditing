@@ -5,21 +5,21 @@
    and earlier-year items, and month-wise gaps and jumps. Each finding opens to its entries, exports to Excel and becomes an
    observation in one click. The group of any ledger can be corrected; the tests run again. */
 TEMPLATES.ls={name:'Ledger scrutiny',items:[
-  ['Opening balances of every ledger agree with last year\'s audited closing balances','SIA 320'],
-  ['Every ledger sits in the right group (no expense in assets, no party in expenses); groups corrected where wrong','SIA 320'],
+  ['Opening balances of every ledger agree with last year\'s audited closing balances','SIA 230'],
+  ['Every ledger sits in the right group (no expense in assets, no party in expenses); groups corrected where wrong','SIA 230'],
   ['Expense ledgers: TDS deducted and deposited where the limits are crossed (contractors, professional fees, rent, commission, interest)','Income-tax Act 2025 s.393 (old ss.194C, 194J, 194-I, 194H, 194A)'],
   ['Expense ledgers: input GST taken only where allowed; blocked credits reversed; reverse-charge GST paid on legal, GTA, security and rent','CGST Act s.17(5), s.9(3)'],
   ['No cash payment for an expense over ₹10,000 to a person in a day (₹35,000 for goods carriage)','Income-tax Act 2025 s.36 (old s.40A(3))'],
   ['No loan or deposit of ₹20,000 or more taken or repaid in cash; no cash receipt of ₹2 lakh or more from a person','old ss.269SS, 269T, 269ST'],
-  ['Recurring expenses (rent, salary, electricity, telephone) booked every month, with provisions for months not billed','Accrual · SIA 6'],
+  ['Recurring expenses (rent, salary, electricity, telephone) booked every month, with provisions for months not billed','Accrual · SIA 230'],
   ['Capital items not charged to expenses; personal and earlier-year items identified and corrected','AS 10 / Ind AS 16 · AS 5'],
-  ['Suspense, sundry and clearing ledgers nil at the end of the period','SIA 320'],
-  ['Journal entries narrated, supported and approved; round-sum, holiday and period-end journals reviewed','SIA 11 · SA 240'],
-  ['Debtors with credit balances and creditors with debit balances reviewed and reclassified','SIA 320'],
+  ['Suspense, sundry and clearing ledgers nil at the end of the period','SIA 230'],
+  ['Journal entries narrated, supported and approved; round-sum, holiday and period-end journals reviewed','SIA 280 · SA 240'],
+  ['Debtors with credit balances and creditors with debit balances reviewed and reclassified','SIA 230'],
   ['Loans: interest booked, repayments as per schedule, limits of ss.185 / 186 of the Companies Act observed','Companies Act ss.185, 186'],
-  ['Month-wise income and expenses compared; big changes explained','SIA 6']]};
+  ['Month-wise income and expenses compared; big changes explained','SIA 230']]};
 UNI.ls={cat:'fin',covers:['Ledger groups','TDS on expenses','GST credit and reverse charge','Cash limits','Journals','Suspense','Capital, personal and earlier-year items','Month-wise gaps and jumps'],procs:['ls']};
-PR.ls={n:'Ledger scrutiny',ref:'SIA 320 · SIA 6 · Income-tax · CGST',why:'Every ledger grouped and every entry tested: cash limits, TDS, GST credit and reverse charge, wrong-side balances, suspense, journals, duplicates, capital, personal and earlier-year items, month-wise gaps.'};
+PR.ls={n:'Ledger scrutiny',ref:'SIA 230 · SIA 230 · Income-tax · CGST',why:'Every ledger grouped and every entry tested: cash limits, TDS, GST credit and reverse charge, wrong-side balances, suspense, journals, duplicates, capital, personal and earlier-year items, month-wise gaps.'};
 if(UNI.fin&&!UNI.fin.procs.includes('ls'))UNI.fin.procs.push('ls');
 PK.splice(PK.indexOf('tests'),0,'ls');
 

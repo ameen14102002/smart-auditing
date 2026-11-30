@@ -1,7 +1,9 @@
 /* Smart Auditing — the internal audit report workbook, house template (29 Nov 2026).
    Owner: "we need a amazing excel report so research about various audit excel report and build our very own audit report template
    it should not be like a AI ... it should be professional".
-   Structure follows the IIA Practice Guide "Audit Reports" and ICAI SIA 370 (Reporting Results) / SIA 360 / SIA 350:
+   Structure follows the IIA Practice Guide "Audit Reports" and ICAI's Standards on Internal Audit, compendium of February 2026
+   (applicable from 1 April 2026): SIA 310 Presentation and Communication of Internal Audit Report, SIA 290 Communication with
+   Management and Those Charged with Governance, SIA 260 Review and Supervision, SIA 250 Documentation, SIA 230 Evidence:
    Cover with document control and distribution · Contents · 1 Executive summary (background, overall assessment, observations by
    area and rating, key observations, areas operating satisfactorily) · 2 Scope and approach (objectives, scope, procedures,
    information relied on, inherent limitations) · 3 Detailed observations (condition, criteria, root cause, risk and implication,
@@ -188,11 +190,11 @@
       S.merge(13, 6, 13, 13, 'Issued ' + fmtD(date) + '  ·  ' + firmName(), { font: { sz: 9, c: C.sky }, fill: C.navy, al: { indent: 1 } });
       S.height(14, 14); S.height(15, 10);
       P.r = 18; P.h3('Document control');
-      P.kv([['Report status', status, { b: true }], ['Version', ver], ['Date of issue', fmtD(date)], ['Prepared by', prepBy ? prepBy + (prepAt ? ', ' + fD(prepAt) : '') : 'To be signed'], ['Reviewed by (SIA 350)', revBy ? revBy + (revAt ? ', ' + fD(revAt) : '') : 'To be reviewed'], ['Engagement', audits.map(a => a.title + (a.period ? ' (' + a.period + ')' : '')).join('; ')]], 3);
+      P.kv([['Report status', status, { b: true }], ['Version', ver], ['Date of issue', fmtD(date)], ['Prepared by (SIA 250)', prepBy ? prepBy + (prepAt ? ', ' + fD(prepAt) : '') : 'To be signed'], ['Reviewed by (SIA 260)', revBy ? revBy + (revAt ? ', ' + fD(revAt) : '') : 'To be reviewed'], ['Engagement', audits.map(a => a.title + (a.period ? ' (' + a.period + ')' : '')).join('; ')]], 3);
       P.gap(1, 14); P.h3('Distribution');
       P.kv([['For action', c0.owner || 'Process owners of the areas reviewed'], ['For information', c0.distribution || 'Managing Director / Chief Executive Officer; Chief Financial Officer; Audit Committee']], 3);
       P.gap(2, 14);
-      P.para('This report has been prepared solely for the management and those charged with governance of ' + cname + ' in connection with the internal audit described in it, in accordance with the Standards on Internal Audit issued by the Institute of Chartered Accountants of India. It should not be shared with any other party, or used for any other purpose, without our written consent.', ST.note);
+      P.para('This report has been prepared solely for the management and those charged with governance of ' + cname + ' in connection with the internal audit described in it, in accordance with the Standards on Internal Audit issued by the Institute of Chartered Accountants of India (compendium of February 2026). It should not be shared with any other party, or used for any other purpose, without our written consent.', ST.note);
       P.gap(1, 10); for (let c = 2; c <= 13; c++) S.style(P.r, c, { fill: C.navy }); S.merge(P.r, 2, P.r, 13, firmName(), { font: { b: true, sz: 10, c: C.white }, fill: C.navy, al: { indent: 1 } }); S.height(P.r, 22);
       S.opt.hf.first = ''; sheets.push(S);
     }

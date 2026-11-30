@@ -16,7 +16,7 @@ const BIZ_SIGNALS=[
   [/\bpos\b|\bedc\b|card collection|swipe|\bupi\b|paytm|phonepe|bharatpe|pine ?labs|razorpay|g ?pay|google ?pay|sound ?box/i,'Acquirer / payment-app agreements (MDR rates, settlement cycle), monthly MPR / settlement reports and the acquirers\' GST invoices for charges','Card / UPI collections in the books'],
   [/import|customs|bill of entry|\bigst on import|clearing (and|&) forwarding/i,'Bills of entry, customs duty challans, IEC and the shipping documents for each import','Imports in the books'],
   [/export|shipping bill|\blut\b|foreign currency|forex|brc|firc/i,'Shipping bills, LUT / bond for zero-rated supplies, BRC / FIRC for every export, IEC','Exports in the books'],
-  [/salary|wages|bonus|gratuity|\bpf\b|provident|\besi\b|professional tax/i,'Appointment letters, monthly payroll registers, attendance, PF / ESI / PT registrations, returns and challans, Form 16','Payroll in the books'],
+  [/salary|wages|bonus|gratuity|\bpf\b|provident|\besi\b|professional tax/i,'Appointment letters, monthly payroll registers, attendance, PF / ESI / PT registrations, returns and challans, Form 130 (earlier Form 16)','Payroll in the books'],
   [/director.{0,6}remuneration|partner.{0,6}(salary|remuneration|interest)|sitting fee/i,'Board / partners\' approval for remuneration and interest (Companies Act s.197 / partnership deed; Income-tax old s.40(b))','Remuneration to directors / partners'],
   [/vehicle|car\b|motor ?car|truck|lorry|tempo/i,'Vehicle RCs, insurance policies, and logbooks for vehicle running expenses','Vehicles in the books'],
   [/insurance/i,'Insurance policies: assets and stock covered, sum insured against book values, expiry dates','Insurance in the books'],
@@ -32,7 +32,7 @@ const BIZ_SIGNALS=[
   [/electricity|power|water charges/i,'Electricity and water bills with meter numbers in the entity\'s name','Utilities in the books'],
   [/cash\b|petty cash/i,'Cash book with denomination-wise counts and the cash-limit approvals (cash payments over ₹10,000 a day disallowed)','Cash in the books'],
   [/gst|cgst|sgst|igst/i,'GST registration(s), GSTR-1, 3B, 2B and 9 / 9C for the period, and the e-invoice / e-way bill records','GST in the books'],
-  [/\btds\b|tax deducted|\btcs\b/i,'TAN, TDS / TCS challans, quarterly returns (24Q, 26Q, 27EQ) and Form 26AS / AIS','TDS / TCS in the books'],
+  [/\btds\b|tax deducted|\btcs\b/i,'TAN, TDS / TCS challans, quarterly statements (Forms 138, 140, 144, 143 from tax year 2026-27; 24Q, 26Q, 27Q, 27EQ before) and Form 168 (earlier 26AS) / AIS','TDS / TCS in the books'],
   [/subsidy|grant|incentive/i,'Sanction orders for subsidies / grants and their conditions','Subsidies in the books'],
   [/related|sister concern|group company|associate/i,'Related-party list, approvals for related-party transactions (Companies Act s.188) and confirmations','Related parties in the books']];
 /* documents of each audit area (template key) */

@@ -62,7 +62,7 @@ test('journalTest: without materiality, large test is empty but others run', () 
   assert.ok(J.res.find(r => r.key === 'cutoff').total >= 1);
 });
 
-test('findingGaps / findingReady: SIA 370 quality gate', () => {
+test('findingGaps / findingReady: SIA 310 quality gate', () => {
   assert.equal(R.findingReady({ title: 't', condition: 'c', criteria: 'c', cause: 'c', effect: 'e', rec: 'r', owner: 'o', due: '2026-12-31' }), true);
   const gaps = R.findingGaps({ title: 't', condition: 'c' });
   assert.ok(gaps.includes('Criteria') && gaps.includes('Cause') && gaps.includes('Target date'));
@@ -73,7 +73,7 @@ test('closureGaps: high risk needs evidence and re-test note', () => {
   assert.ok(R.closureGaps({ rating: 'H', status: 'Open' }).length >= 2);
   assert.equal(R.closureGaps({ rating: 'H', status: 'Open', evidence: ['e1'], verify: { note: 're-tested' } }).length, 0);
   assert.equal(R.closureGaps({ rating: 'L', status: 'Open' }).length, 0);
-  assert.ok(R.closureGaps({ rating: 'L', status: 'Closed' }).includes('Closure not verified (SIA 390)'));
+  assert.ok(R.closureGaps({ rating: 'L', status: 'Closed' }).includes('Closure not verified (SIA 310)'));
 });
 
 test('opinionFor: stated criteria', () => {

@@ -1,5 +1,5 @@
-/* Smart Auditing — follow-up of observations (Action Taken Report, SIA 390), repeat observations, and the client's monthly report.
-   SIA 390: prior audit issues are monitored until closure, and closure is validated with effort matched to the risk:
+/* Smart Auditing — follow-up of observations (Action Taken Report, SIA 310), repeat observations, and the client's monthly report.
+   SIA 310: prior audit issues are monitored until closure, and closure is validated with effort matched to the risk:
    high risk re-tested, medium with documentary proof, low with management's written confirmation. */
 const VERIFY={H:'Re-test by the auditor',M:'Documentary proof of the action',L:'Written confirmation from management'};
 const normT=s=>String(s||'').toLowerCase().replace(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\d+|[^a-z ]/g,' ').split(/\s+/).filter(w=>w.length>3&&!/^(with|from|that|this|were|have|been|over|than|differences?)$/.test(w));
@@ -13,7 +13,7 @@ function atrRows(c){const t=today();
 function atrTab(c){
   const L=atrRows(c),open=L.filter(r=>r.o.status!=='Closed'),late=open.filter(r=>r.late),esc_=open.filter(r=>r.esc),reps=L.filter(r=>r.rep),unver=L.filter(r=>r.o.status==='Closed'&&!r.ver);
   if(!L.length)return '<div class="empty">No observations to follow up yet.</div>';
-  return `<p class="small muted" style="margin:0 0 10px">Action taken report (SIA 390): every open observation until it is closed, with closure checked by risk: high risk re-tested, medium with documentary proof, low with management's written confirmation.</p>
+  return `<p class="small muted" style="margin:0 0 10px">Action taken report (SIA 310): every open observation until it is closed, with closure checked by risk: high risk re-tested, medium with documentary proof, low with management's written confirmation.</p>
   <div class="kpis"><div class="kpi"><b>${open.length}</b><span>Open</span></div><div class="kpi ${late.length?'alert':''}"><b>${late.length}</b><span>Past the agreed date</span></div><div class="kpi ${esc_.length?'alert':''}"><b>${esc_.length}</b><span>High risk, over 30 days late: escalate</span></div><div class="kpi ${reps.length?'alert':''}"><b>${reps.length}</b><span>Repeat observations</span></div><div class="kpi ${unver.length?'alert':''}"><b>${unver.length}</b><span>Closed, closure not verified</span></div></div>
   <div class="scroll"><table class="stack"><thead><tr><th>Observation</th><th>Rating</th><th>Owner</th><th>Agreed date</th><th>Status</th><th>Closure check</th><th></th></tr></thead><tbody>${L.map(r=>{const o=r.o;return `<tr><td><a href="#obs-${o.id}"><b>${esc(o.title)}</b></a><div class="small muted">${esc(r.a?r.a.title+' · '+(r.a.period||''):'')}</div>${r.rep?`<div class="small"><span class="tag r">Repeat</span> raised before: <a href="#obs-${r.rep.id}">${esc(r.rep.title)}</a></div>`:''}${o.response?`<div class="small">Management: ${esc(o.response)}</div>`:''}</td>
    <td><span class="tag ${o.rating}">${RLABEL[o.rating]}</span></td><td>${esc(o.owner||'—')}</td><td>${o.due?fmtD(o.due):'<span class="tag y">No date</span>'}${r.late?`<div class="small" style="color:var(--hi)">${r.late} days late</div>`:''}${r.esc?'<div><span class="tag r">Escalate</span></div>':''}</td><td>${esc(o.status)}</td>

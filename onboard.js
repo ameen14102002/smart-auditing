@@ -151,7 +151,7 @@ function onboardFindings(P,V){
     const gm=P.salesR2?Math.round((P.salesR2-P.purchaseR2)/P.salesR2*100):0;
     if(gm<5||gm>60)add('L','Gross margin looks unusual ('+gm+'%)',
       'Sales '+inrc(P.salesR2)+' against purchases '+inrc(P.purchaseR2)+' gives a '+gm+'% margin. Either the industry really works that way, or purchases/sales are misclassified. Confirm with management.',
-      'Analytical review flag (SIA 6).','ar',gm+'% margin')}
+      'Analytical review flag (SIA 230).','ar',gm+'% margin')}
   if(!F.length)add('L','Books look internally consistent at first read',
     'No glaring pattern jumped out of the voucher statistics. Normal risk-based testing still applies — vouching, reconciliations and compliance checks as per the plan.',
     'Baseline.','fin','');
@@ -160,7 +160,7 @@ function onboardFindings(P,V){
   if(PP.transferCount>=3)
     add('H','Internal transfers between own units are happening',
       PP.transferCount+' vouchers look like value moving between this company\'s own branches, head office or units ('+(PP.internal.slice(0,4).join(', ')||'internal ledger names')+'). Example: '+(PP.transfers[0]?fmtD(PP.transfers[0].d)+' '+PP.transfers[0].nar:'')+'. These must be eliminated or agreed on consolidation — left alone they inflate both sides of the group numbers.',
-      'Inter-unit entries without matching elimination misstate group revenue and inventory (SIA 320 · group reporting).','fin',PP.transferCount+' transfer vouchers · units: '+(PP.internal.slice(0,5).join(', ')||'—'));
+      'Inter-unit entries without matching elimination misstate group revenue and inventory (SIA 230 · group reporting).','fin',PP.transferCount+' transfer vouchers · units: '+(PP.internal.slice(0,5).join(', ')||'—'));
   if(PP.groupCos.length)
     add('M','Other companies of the same group appear in the books',
       'These entity names look like group / related companies, not ordinary vendors: '+PP.groupCos.slice(0,5).join(', ')+'. Related-party transactions need Board approval (s.188), disclosure, and arm\'s-length pricing — and they must be eliminated in consolidation.',
@@ -190,7 +190,7 @@ function onboardDocs(P,c){
   add('Prior work','Last 2–3 years’ financial statements and audit reports','Opening balances and prior-year adjustments come from these.');
   add('Prior work','Income-tax returns (ITR-V) for the last 3 years','Agrees book profit to filed profit.');
   if(P.gst)add('Prior work','GST returns for the period (GSTR-1, 3B, 9 if due)','The books must agree with what was filed.');
-  if(P.tds)add('Prior work','TDS returns (24Q / 26Q) and challans','Deductions in the books must appear in the returns.');
+  if(P.tds)add('Prior work','TDS returns (Forms 138 / 140 from tax year 2026-27; 24Q / 26Q before) and challans','Deductions in the books must appear in the returns.');
   add('Books & systems','Trial balance for the full period','The spine of every test.');
   add('Books & systems','Chart of accounts / ledger list','So we know what each ledger means.');
   if(P.employees&&P.employees>=10)add('Labour','PF and ESI registration + monthly returns','Applies from 20 / 10 employees.');
@@ -207,20 +207,20 @@ function onboardCompliance(c,P){
   const G={once:[],monthly:[],quarterly:[],half:[],annual:[]};
   G.once.push({t:'Verify legal documents (the pack above)',why:'One-time at onboarding; re-confirm each year.',req:'Documents'});
   G.once.push({t:'Agree opening balances with last audited accounts',why:'One-time; every later test depends on it.',req:'Opening balances'});
-  G.once.push({t:'Walk through the system and map key controls',why:'One-time; SIA 310.',req:'Walkthrough'});
+  G.once.push({t:'Walk through the system and map key controls',why:'One-time; SIA 220.',req:'Walkthrough'});
   if(P.gst){
     G.monthly.push({t:'GSTR-1, GSTR-3B vs books; GSTR-2B vs purchases',why:'GST Act: monthly filing and ITC matching.',req:'GST'});
     G.quarterly.push({t:'GSTR-9 annual return readiness (if turnover > ₹2 cr)',why:'Rule 80.',req:'GSTR-9'})}
   if(P.tds)G.monthly.push({t:'TDS deducted vs challans deposited (by the 7th)',why:'Income-tax; interest from the due date.',req:'TDS'});
-  G.monthly.push({t:'Bank reconciliation (BRS) prepared and reviewed',why:'SIA 320; every month.',req:'BRS'});
+  G.monthly.push({t:'Bank reconciliation (BRS) prepared and reviewed',why:'SIA 230; every month.',req:'BRS'});
   G.monthly.push({t:'Cash count and cash-limit check (if cash used)',why:'Income-tax cash limits; surprise counts.',req:'Cash'});
   if(P.employees&&P.employees>=10){
     G.monthly.push({t:'Payroll, PF and ESI returns for the month',why:'Labour codes; 20 / 10 employee thresholds.',req:'Payroll'})}
-  G.quarterly.push({t:'Vouching sample for the quarter (purchases, sales, payments, journals)',why:'SIA 320 · standing instruction.',req:'Vouching'});
-  G.quarterly.push({t:'Debtor / creditor ageing review; follow-up on old dues',why:'SIA 320; credit risk.',req:'Ageing'});
+  G.quarterly.push({t:'Vouching sample for the quarter (purchases, sales, payments, journals)',why:'SIA 230 · standing instruction.',req:'Vouching'});
+  G.quarterly.push({t:'Debtor / creditor ageing review; follow-up on old dues',why:'SIA 230; credit risk.',req:'Ageing'});
   G.half.push({t:'Balance confirmation letters — debtors, creditors, banks, loans',why:'Half-year close; best evidence of existence.',req:'Confirmations'});
   if(P.biz==='manufacturing')G.half.push({t:'Physical stock verification (test counts)',why:'CARO 3(ii).',req:'Stock'});
-  G.annual.push({t:'Full-year analytical review and trend pack',why:'SIA 6.',req:'Analytical'});
+  G.annual.push({t:'Full-year analytical review and trend pack',why:'SIA 230.',req:'Analytical'});
   G.annual.push({t:'Fixed-asset register vs physical assets',why:'CARO 3(i).',req:'Fixed assets'});
   G.annual.push({t:'Tax audit readiness and statutory due-date calendar for the year',why:'s.44AB + ROC calendar.',req:'Calendar'});
   if(L.some(x=>/Internal audit/.test(x.name)))G.annual.push({t:'Internal audit plan approved by the Board',why:'s.138 where applicable.',req:'IA plan'});

@@ -1,4 +1,4 @@
-/* Smart Auditing — risk & control matrix, reviewer notes (SIA 350), draft observations shared with management (SIA 360), reminders,
+/* Smart Auditing — risk & control matrix, reviewer notes (SIA 260), draft observations shared with management (SIA 290), reminders,
    the all-clients dashboard and the BRS month history. Owner, 23 Nov 2026: "Update all the things". */
 
 /* ---------- risk & control matrix ----------
@@ -29,7 +29,7 @@ function rcmView(a){
   <p class="small muted">Design: is the control, as designed, able to prevent or detect the risk? Operation: did it work on the sample tested?</p></div>`}
 function rcmReport(a){if(!a.items.length)return'';return `<h2>Annexure G — Risk and control matrix</h2><table><thead><tr><th>#</th><th>Risk</th><th>Control</th><th>Type</th><th>Design</th><th>Operation</th></tr></thead><tbody>${a.items.map((it,i)=>{const r=rcmOf(a,i);return `<tr><td>${i+1}</td><td>${esc(r.risk)}</td><td>${esc(it.q)}</td><td>${r.type}, ${r.nature.toLowerCase()}</td><td>${it.d?DES[it.d][1]:'Not tested'}</td><td>${{ok:'Effective',ex:'Exception',na:'N/A'}[it.r]||'Not tested'}</td></tr>`}).join('')}</tbody></table>`}
 
-/* ---------- reviewer notes (SIA 350) ---------- */
+/* ---------- reviewer notes (SIA 260) ---------- */
 const openNotes=a=>(a.reviews||[]).filter(n=>!n.cleared);
 function reviewBox(a,ref,label){
   const L=(a.reviews||[]).filter(n=>n.ref===ref),op=L.filter(n=>!n.cleared).length,isOpen=ui.revOpen===ref;
@@ -41,10 +41,10 @@ function reviewList(a){const L=a.reviews||[];if(!L.length)return'<p class="small
 const refLabel=(a,ref)=>ref==='gen'?'Whole audit':ref.startsWith('item:')?'Step '+(+ref.slice(5)+1)+': '+(a.items[+ref.slice(5)]?.q||'').slice(0,60):ref.startsWith('proc:')?(PR[ref.slice(5)]?.n||ref):ref;
 function auditSave(fn){const a=A();if(!a)return;const b=JSON.parse(JSON.stringify(a));fn(b);put('audits',a.id,b)}
 
-/* ---------- draft observations to management (SIA 360) ---------- */
+/* ---------- draft observations to management (SIA 290) ---------- */
 function mgmtPanel(a){
   const obs=S.observations.filter(o=>o.auditId===a.id);if(!obs.length)return'';if(mode==='supa'&&!ui.mgmt?.[a.id]){ui.mgmt={...(ui.mgmt||{}),[a.id]:[]};setTimeout(mgmtLoad,0)}const L=ui.mgmt?.[a.id]||[];
-  return `<div class="panel" style="margin-bottom:14px"><h3>${ic('flag')}Draft observations for management's response (SIA 360)</h3>
+  return `<div class="panel" style="margin-bottom:14px"><h3>${ic('flag')}Draft observations for management's response (SIA 290)</h3>
    <p class="small muted" style="margin:-4px 0 8px">Send management a link to the draft observations. They open it without an account, give their response, owner and target date for each observation, and submit. Their answers come back into the observations with one click.</p>
    ${mode!=='supa'?'<p class="small"><span class="tag y">Online version only</span> Open Smart Auditing from its web link to create management links.</p>':`<div class="row" style="gap:8px"><button class="btn" data-act="mgmtNew">${ic('plus')}Create a link for ${obs.length} observation${obs.length===1?'':'s'}</button><button class="btn ghost" data-act="mgmtLoad">Check for responses</button></div>`}
    ${L.map(l=>`<div class="row small" style="gap:8px;margin-top:8px;align-items:center">${l.submitted_at?`<span class="tag g">Responded ${fmtD(l.submitted_at.slice(0,10))}${l.submitted_by?' by '+esc(l.submitted_by):''}</span><button class="btn sm" data-act="mgmtApply" data-v="${l.id}">Put responses into the observations</button>`:'<span class="tag n">Waiting</span>'}<span class="muted">Created ${fmtD(l.created_at.slice(0,10))} · valid to ${fmtD(l.expires_at.slice(0,10))}</span>${l.link?`<input readonly value="${esc(l.link)}" style="flex:1;min-width:16em" onclick="this.select()"><a class="btn ghost sm" href="mailto:?subject=${encodeURIComponent('Internal audit: draft observations for your response')}&body=${encodeURIComponent('Please review the draft internal audit observations and give your response, owner and target date for each:\n\n'+l.link+'\n\nThe link is valid for 30 days.')}">Email</a>`:''}</div>`).join('')}</div>`}

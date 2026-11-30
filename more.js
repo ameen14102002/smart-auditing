@@ -1,7 +1,7 @@
 /* Smart Auditing — payroll verification, Form 26AS vs books (TDS receivable), and filing dates copied from the GST portal.
    Owner, 23 Nov 2026: "Update all the things". */
-PR.pay={n:'Payroll verification',ref:'SIA 320 · Code on Social Security',why:'Salary register checked for ghost employees, PF / ESI, net pay and totals against challans; joiners, leavers and big pay changes.'};
-PR.as26={n:'Form 26AS vs books (TDS receivable)',ref:'Income-tax',opt:true,why:'TDS that customers deducted, as per Form 26AS, agreed with TDS receivable in the books.'};
+PR.pay={n:'Payroll verification',ref:'SIA 230 · Code on Social Security',why:'Salary register checked for ghost employees, PF / ESI, net pay and totals against challans; joiners, leavers and big pay changes.'};
+PR.as26={n:'Form 168 / 26AS vs books (TDS receivable)',ref:'Income-tax',opt:true,why:'TDS that customers deducted, as per Form 26AS, agreed with TDS receivable in the books.'};
 UNI.payroll.procs=['pay','comp'];UNI.gsttds.procs=['gst','tds','as26'];
 PK.splice(PK.indexOf('ar'),0,'pay','as26');
 

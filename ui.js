@@ -253,8 +253,8 @@ function testsTab(a){
 }
 function signoffTab(a){
   return `<div class="grid2"><div class="card"><h3>Prepared</h3><p style="margin:4px 0 12px">${a.prepBy?`<b>${esc(who(a.prepBy))}</b> on ${fmtD(a.prepAt)}`:'Not signed yet'}</p><button class="btn ${a.prepBy?'ghost':''}" data-act="signPrep">${a.prepBy?'Re-sign as preparer':'Sign as preparer'}</button></div>
-  <div class="card"><h3>Reviewed (SIA 350)</h3><p style="margin:4px 0 12px">${a.revBy?`<b>${esc(who(a.revBy))}</b> on ${fmtD(a.revAt)}`:'Not reviewed yet'}</p><button class="btn ${a.revBy?'ghost':''}" data-act="signRev" ${a.prepBy?'':'disabled'}>Sign as reviewer</button>${a.prepBy&&a.prepBy===a.revBy?'<p class="small over">Preparer and reviewer are the same person.</p>':''}</div></div>
-  <h2 class="section">Review notes (SIA 350)</h2>${reviewList(a)}
+  <div class="card"><h3>Reviewed (SIA 260)</h3><p style="margin:4px 0 12px">${a.revBy?`<b>${esc(who(a.revBy))}</b> on ${fmtD(a.revAt)}`:'Not reviewed yet'}</p><button class="btn ${a.revBy?'ghost':''}" data-act="signRev" ${a.prepBy?'':'disabled'}>Sign as reviewer</button>${a.prepBy&&a.prepBy===a.revBy?'<p class="small over">Preparer and reviewer are the same person.</p>':''}</div></div>
+  <h2 class="section">Review notes (SIA 260)</h2>${reviewList(a)}
   <p class="section"><button class="btn warn sm" data-act="delAudit">${arm('audit','Delete audit','Click again to delete this audit and its evidence')}</button></p>`;
 }
 
@@ -281,7 +281,7 @@ function obsTable(L,o){
 function vObsList(){
   setTop([['Observations']],`<button class="btn ghost" data-act="csvOut">${ic('down')}CSV</button>${S.clients.length?`<button class="btn" data-act="newObs">${ic('plus')}New observation</button>`:''}`);
   const f=ui.f,L=S.observations.filter(o=>(!f.client||o.clientId===f.client)&&(!f.rating||o.rating===f.rating)&&(f.status==='all'||(f.status==='open'?o.status!=='Closed':o.status===f.status)));
-  return `<div class="head"><div class="titles"><h1>Observations and follow-up</h1><p class="sub">Every observation with its rating, owner, target date and evidence, tracked until closed (SIA 390).</p></div></div>
+  return `<div class="head"><div class="titles"><h1>Observations and follow-up</h1><p class="sub">Every observation with its rating, owner, target date and evidence, tracked until closed (SIA 310).</p></div></div>
   <div class="row" style="margin-bottom:14px"><select data-filter="client" style="max-width:16em" aria-label="Client"><option value="">All clients</option>${S.clients.map(c=>`<option value="${c.id}" ${f.client===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
   <select data-filter="rating" style="max-width:10em" aria-label="Rating"><option value="">All ratings</option>${'HML'.split('').map(k=>`<option value="${k}" ${f.rating===k?'selected':''}>${RLABEL[k]}</option>`).join('')}</select>
   <select data-filter="status" style="max-width:11em" aria-label="Status">${[['open','Not closed'],['all','All'],...OSTAT.map(s=>[s,s])].map(([v,l])=>`<option value="${v}" ${f.status===v?'selected':''}>${l}</option>`).join('')}</select></div>${obsTable(L,{})}`;
@@ -304,7 +304,7 @@ function vObs(){
 /* ---------- reports ---------- */
 function vReports(){
   setTop([['Reports']]);
-  return `<div class="head"><div class="titles"><h1>Audit reports</h1><p class="sub">Each report is built in the SIA 370 structure from the audit's checklist, observations and evidence. Download the Excel report (primary), the HTML print copy, or a ZIP with every evidence file and an index.</p></div></div>
+  return `<div class="head"><div class="titles"><h1>Audit reports</h1><p class="sub">Each report is built in the SIA 310 structure from the audit's checklist, observations and evidence. Download the Excel report (primary), the HTML print copy, or a ZIP with every evidence file and an index.</p></div></div>
   ${S.audits.length?`<div class="scroll"><table class="stack"><thead><tr><th>Audit</th><th>Client</th><th>Stage</th><th class="num">Observations</th><th class="num">Evidence</th><th>Review</th></tr></thead><tbody>${S.audits.map(a=>`<tr class="click" data-go="report-${a.id}"><td><b>${esc(a.title)}</b><div class="small muted">${esc(a.period||'')}</div></td><td>${esc(cname(a.clientId))}</td><td><span class="tag ${['Reported','Closed'].includes(a.stage)?'g':'b'}">${esc(a.stage)}</span></td><td class="num">${S.observations.filter(o=>o.auditId===a.id).length}</td><td class="num">${S.evidence.filter(e=>e.auditId===a.id).length}</td><td>${a.revBy?'<span class="tag g">Reviewed</span>':'<span class="tag y">Not reviewed</span>'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Create an audit first.</div>'}`;
 }
 function reportTab(a){
@@ -332,7 +332,7 @@ function reportBody(a,logoSrc){logoSrc=logoSrc||'logo-3d.png?v=3';
   Each finding below says <i>what was wrong</i>, <i>why it matters</i> and <i>what to do</i> — in that order, so a junior team member or a manager can follow it without an accounting background.</p></div>
   ${H('Scope, objectives and regulatory context')}<p>To evaluate the design and operating effectiveness of controls over ${esc((TEMPLATES[a.t]?.name||a.title).toLowerCase())} for the period stated, in line with the Standards on Internal Audit issued by ICAI.</p>
   ${ctx.length?`<p>Requirements that apply to the client and touch this area:</p><ul>${ctx.map(x=>`<li>${esc(x.name)} — ${esc(x.why)} (${esc(x.basis)})</li>`).join('')}</ul>`:''}
-  ${H('Approach')}<p>Checklist-based testing of key controls (SIA 310, 320), examination of documents and system records${a.tests?`, and data analysis of ${a.tests.rows} ledger entries (Annexure C)`:''}. Evidence was retained and fingerprinted with SHA-256 so each file can be matched to this report (Annexure A).</p>
+  ${H('Approach')}<p>Checklist-based testing of key controls (SIA 220, 320), examination of documents and system records${a.tests?`, and data analysis of ${a.tests.rows} ledger entries (Annexure C)`:''}. Evidence was retained and fingerprinted with SHA-256 so each file can be matched to this report (Annexure A).</p>
   ${H('Results of testing')}<table><thead><tr><th>#</th><th>Check</th><th>Result</th><th>Evidence</th><th>Notes</th></tr></thead><tbody>${a.items.map((it,i)=>`<tr><td>${i+1}</td>${td(it.q)}${td(res(it.r))}${td(ev.filter(e=>e.item===i).map(e=>eref(a,e.id)).join(', ')||'—')}${td(it.n||'')}</tr>`).join('')}</tbody></table>
   ${H('Detailed observations')}${obs.length?obs.map((o,k)=>`<h3>${sec}.${k+1} ${esc(o.title)} — ${RLABEL[o.rating]}</h3><table><tbody>${[['Condition',o.condition],['Criteria',o.criteria],['Cause',o.cause],['Effect / risk',o.effect],['Recommendation',o.rec],['Management response',o.response],['Action owner',o.owner],['Target date',fmtD(o.due)],['Status',o.status],['Evidence',refs(o.evidence)||(o.item!=null?ev.filter(e=>e.item===o.item).map(e=>eref(a,e.id)).join(', '):'')]].map(([k2,v])=>`<tr><th style="width:12em">${k2}</th>${td(v||'—')}</tr>`).join('')}</tbody></table>`).join(''):'<p>No observations.</p>'}
   ${H('Status of previous observations')}${prev.length?`<table><thead><tr><th>Observation</th><th>Rating</th><th>Status</th></tr></thead><tbody>${prev.map(o=>`<tr>${td(o.title)}${td(RLABEL[o.rating])}${td(o.status)}</tr>`).join('')}</tbody></table>`:'<p>None for this client.</p>'}

@@ -69,3 +69,12 @@ Cover with document control and distribution, Contents, 1 Executive summary, 2 S
 DA- from data analysis), 4 Management action plan, 5 working papers WPn with schedules WPn.m, Annexures A–D. House style (owner: "use colour"): navy title bands with a gold rule,
 navy table heads, light-blue section bands, rating tiles and red / amber / green observation heads, coloured tabs, Calibri Light headings, totals with SUM formulas and a double rule, A4, "Strictly private and confidential".
 `buildReport` now returns this workbook (SA_XLSX.book hands it to IAX.book). Check it in LibreOffice's PDF render, not a mock-up.
+Standards and law references (research 30 Nov 2026): SIAs follow ICAI's February 2026 compendium, applicable from 1 Apr 2026
+(recommendatory until made mandatory): 110 Basic Principles, 120 Terms of Engagement, 130 Managing the IA Function, 140 Internal Controls,
+150 Risk Management, 160 Compliance with Laws, 210 Knowledge of the Entity, 220 Planning, 230 Evidence (sampling, analytics), 240 Use of
+Tools, 250 Documentation, 260 Review and Supervision, 270 Experts, 280 Irregularities and Fraud, 290 Communication with Management /
+TCG, 310 Presentation and Communication of the IA Report, 320 Assurance Reports, 330 Special Purpose Reports; QSIA 1 and 2. The old
+numbers (SIA 320 evidence, 330 documentation, 350 review, 370 reporting, 390 follow-up, 5 / 6 / 11 / 120 / 150) were mapped by subject.
+TDS forms from tax year 2026-27 (Income-tax Rules 2026): 24Q→138, 26Q→140, 27Q→144, 27EQ→143, 16→130, 16A→131, 26AS→168, 13→128.
+GST from 1 Nov 2026 (Notification 03/2026-CT, Finance Act 2026 ss.153–155): post-supply discounts via s.34 credit note with the
+recipient's ITC reversal, no prior agreement / invoice linking; 90% provisional refunds (s.54).
