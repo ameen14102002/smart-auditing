@@ -45,3 +45,9 @@ t('bank-led: direct UPI payments (NPCI UPI/CR narration), aggregator RTGS and a 
   const B=P.bankChannels([{d:'2026-11-02',nar:'UPI/CR/631234567890/RAMESH K/SBIN/ramesh@okaxis/Payment',cr:450,dr:0},{d:'2026-11-02',nar:'UPI/CR/631234567891/ANITA/HDFC/anita@ybl/',cr:1200,dr:0},
     {d:'2026-11-03',nar:'RTGS CR-UTIB0000000-RAZORPAY SOFTWARE PVT LTD-AXISCN0123',cr:620000,dr:0},{d:'2026-11-03',nar:'NEFT CR-UTIB0000000-ONE97 COMMUNICATIONS LTD-PAYTM SETTLEMENT',cr:15000,dr:0},{d:'2026-11-04',nar:'NEFT CR-SALARY ADVANCE RETURN',cr:5000,dr:0}]);
   const k=B.map(x=>x.key+':'+x.credits.length).sort().join(',');assert.equal(k,'direct|upi:2,paytm|mixed:1,razorpay|mixed:1');const d=B.find(x=>x.direct);assert.equal(d.cycle,'INST')});
+t('UPI small merchant (P2PM) by month: no charge up to ₹1 lakh a month, charged after three months above it; capital-market rate',()=>{
+  const S=P.smallMonths({'2026-11':80000,'2026-12':150000,'2027-01':150000,'2027-02':150000,'2027-03':150000,'2027-04':90000});
+  assert.equal(S.has('2026-11'),true);assert.equal(S.has('2026-12'),true);assert.equal(S.has('2027-02'),true);assert.equal(S.has('2027-03'),false);assert.equal(S.has('2027-04'),false);
+  const prof={upiFrom:'2026-11-01'};Object.defineProperty(prof,'_small',{value:S});
+  assert.equal(P.upiCharge(5000,prof,'2026-11-10'),0);assert.equal(P.upiCharge(5000,prof,'2027-03-10'),20);
+  assert.equal(P.upiCharge(5000,{upiFrom:'2026-11-01',p2pm:'small'},'2026-12-10'),0);assert.equal(P.upiCharge(100000,{upiFrom:'2026-11-01',upiCap:true},'2026-12-10'),20)});

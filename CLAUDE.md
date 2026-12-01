@@ -50,7 +50,10 @@ cycle (instant / same day / T+1 / T+2), banking or all days, and how the bank sh
 narration, debited separately or monthly ("Find it out" reads each credit). Faster channels (UPI) are matched first; one credit for
 several days, several credits for one day, and one credit for card + UPI of one acquirer are found. MDR: RuPay debit nil; debit caps
 0.40% (≤₹20 lakh) / 0.90%; UPI 0.4% above ₹2,000 (cap ₹300; ₹5 for railways, telecom, insurance, fuel, utilities) only from the date
-set in the profile: NPCI deferred the 15 Oct 2026 start on 13 Oct 2026 to a date to be notified. Tests: tests/pos.test.js.
+set in the profile: NPCI deferred the 15 Oct 2026 start on 13 Oct 2026 to a date to be notified. Small merchants (P2PM: UPI QR receipts up to ₹1 lakh a
+month) pay nil and move to P2M after three consecutive months above it: prof.p2pm 'auto' (default) works it out per month from the UPI
+received (pos-engine smallMonths), 'small' / 'p2m' force it; capital-market payments 0.02% capped ₹300 (prof.upiCap). Still no new
+start date as of 1 Dec 2026. Tests: tests/pos.test.js.
 Business from the books (29 Nov 2026): bizdocs.js. Every Day Book read (Programme, ledger scrutiny, POS, settlement) keeps the business
 on the client (`c.bizP`; onboarded clients use `c.onboard.profile`); the industry is checked against behaviour (counter sales → retail,
 interest earned / loans given → lender, consumption / production → manufacturing). Every new audit opens with "Documents

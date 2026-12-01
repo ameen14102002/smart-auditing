@@ -23,8 +23,19 @@
      P2PM merchants, UPI Lite and AutoPay) was due on 15 Oct 2026 but NPCI deferred it on 13 Oct 2026 to a date to be notified after
      Diwali. So nothing is charged unless the start date is set (prof.upiFrom). RuPay credit cards and wallets on UPI are charged at
      the card / wallet rate whatever the date. */
-  const upiOn = (prof, d) => !!prof.upiFrom && d >= prof.upiFrom && !prof.p2pm;
-  const upiCharge = (a, prof, d) => !upiOn(prof, d) || a <= 2000 ? 0 : prof.upiFlat5 ? 5 : Math.min(a * 0.004, 300);
+  /* Small merchants (P2PM) pay nothing: those receiving up to ₹1 lakh a month through UPI QR; a merchant above ₹1 lakh for three
+     consecutive months moves to P2M (NPCI framework, research 1 Dec 2026). prof.p2pm: true = always small, false = always P2M, unset =
+     worked out month by month from the UPI received (prof._small, a set of 'YYYY-MM'; a month after one at or below ₹1 lakh stays small; without
+     three months of history and all of them above, the month's own receipts decide). Capital-market payments (mutual funds, brokers): 0.02%, at most ₹300 (prof.upiCap). */
+  const upiOn = (prof, d) => !!prof.upiFrom && d >= prof.upiFrom && !(prof.p2pm === true || prof.p2pm === 'small') && !(prof.p2pm !== false && prof.p2pm !== 'p2m' && prof._small && prof._small.has(d.slice(0, 7)));
+  const upiCharge = (a, prof, d) => !upiOn(prof, d) || a <= 2000 ? 0 : prof.upiFlat5 ? 5 : prof.upiCap ? Math.min(a * 0.0002, 300) : Math.min(a * 0.004, 300);
+  /* months in which the merchant is a small (P2PM) merchant, from UPI received per month */
+  function smallMonths(byMonth) {
+    const M = Object.keys(byMonth).sort(), out = new Set(), big = m => (byMonth[m] || 0) > 100000;
+    const prev = (m, k) => { let [y, mo] = m.split('-').map(Number); mo -= k; while (mo < 1) { mo += 12; y--; } return y + '-' + String(mo).padStart(2, '0'); };
+    for (const m of M) { const h = [1, 2, 3].map(k => prev(m, k)), kn = h.filter(x => x in byMonth); if (kn.some(x => !big(x)) || (kn.length < 3 && !big(m))) out.add(m); }
+    return out;
+  }
 
   /* ---------- banking days: no Sundays, no 2nd and 4th Saturdays, no listed holidays ---------- */
   function isBankDay(d, hol) { const w = dow(d); if (w === 0) return false; if (w === 6) { const n = Math.ceil(+d.slice(8) / 7); if (n === 2 || n === 4) return false; } return !(hol && hol.has(d)); }
@@ -98,7 +109,7 @@
   /* the rate in % (before GST) a channel may charge on a day for each instrument, and the range for a day whose mix is not known */
   function rateRange(ch, prof, d) {
     const r = ch.rates || {}, dc = debitCap(!!prof.small), deb = r.debit != null && r.debit !== '' ? Math.min(+r.debit, dc.r) : dc.r;
-    const upi = upiOn(prof, d) ? (prof.upiFlat5 ? 0.25 : 0.4) : 0;
+    const upi = upiOn(prof, d) ? (prof.upiFlat5 ? 0.25 : prof.upiCap ? 0.02 : 0.4) : 0;
     const inst = { rupay: 0, debit: deb, credit: +r.credit || 0, intl: +r.intl || 0, amex: +r.amex || 0, upi, wallet: +r.wallet || 0 };
     const set = ch.kind === 'upi' ? ['upi'] : ch.kind === 'amex' ? ['amex'] : ch.kind === 'wallet' ? ['wallet'] : ch.kind === 'mixed' ? ['rupay', 'upi', 'debit', 'credit', 'intl', 'wallet'] : ['rupay', 'debit', 'credit', 'intl'];
     const vals = set.map(k => inst[k]);
@@ -218,6 +229,7 @@
   }
   function reconcile(o) {
     const { channels, days, bank, prof = {}, mpr = {}, books = {}, periodTo } = o;
+    if ((prof.p2pm == null || prof.p2pm === '' || prof.p2pm === 'auto') && !prof._small) { const bm = {}; for (const ch of channels || []) if (ch.kind === 'upi') for (const [d, D] of Object.entries(days || {})) { const a = D.ch?.[ch.name] || 0; if (a) bm[d.slice(0, 7)] = (bm[d.slice(0, 7)] || 0) + a; } if (Object.keys(bm).length) Object.defineProperty(prof, '_small', { value: smallMonths(bm), configurable: true }); }
     const hol = new Set(prof.holidays || []), stmtTo = bank.length ? bank[bank.length - 1].d : '', stmtFrom = bank.length ? bank[0].d : '';
     const used = new Set(), out = [];
     const SPEED = { INST: 0, T0: 1, T1: 2, T2: 3 };
@@ -411,6 +423,7 @@
   const RS_ = n => '₹' + Math.round(+n || 0).toLocaleString('en-IN');
   function bankLed(o) {
     const { bank, days, prof = {}, books = {}, chNames = [], periodTo } = o, hol = new Set(prof.holidays || []);
+    if ((prof.p2pm == null || prof.p2pm === '' || prof.p2pm === 'auto') && !prof._small) { const bm = {}; for (const r of bank || []) if (r.cr && /\bupi\b/i.test(r.nar || '')) bm[r.d.slice(0, 7)] = (bm[r.d.slice(0, 7)] || 0) + r.cr; if (Object.keys(bm).length) Object.defineProperty(prof, '_small', { value: smallMonths(bm), configurable: true }); }
     const BC = bankChannels(bank), dlist = Object.keys(days).sort(); if (!dlist.length) return { BC, rows: [], sum: null };
     const first = dlist[0], last = periodTo && periodTo < dlist[dlist.length - 1] ? periodTo : dlist[dlist.length - 1];
     /* every day of the period, books or not */
@@ -457,6 +470,6 @@
     return { BC, rows, sum, first, last };
   }
 
-  const api = { bankChannels, bankLed, narCharges, CHG_RX, isBankDay, settleDate, bankDaysBetween, kindOf, acqOf, ACQ, defaultChannel, rateRange, chargeOf, debitCap, channelsInBooks, booksByDay, salesFromRows, billingByDay, parseMPR, reconcile, upiOn, upiCharge, GST };
+  const api = { smallMonths, upiCharge, bankChannels, bankLed, narCharges, CHG_RX, isBankDay, settleDate, bankDaysBetween, kindOf, acqOf, ACQ, defaultChannel, rateRange, chargeOf, debitCap, channelsInBooks, booksByDay, salesFromRows, billingByDay, parseMPR, reconcile, upiOn, upiCharge, GST };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.POSR = api;
 })(typeof window !== 'undefined' ? window : globalThis);
