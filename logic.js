@@ -40,9 +40,11 @@ const overdue=o=>o.status!=='Closed'&&o.due&&o.due<today();
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2800)}
 
 /* ---------- storage ---------- */
+/* records the server refused: kept on screen through the next refresh instead of vanishing */
+const UNSAVED={};
 async function put(col,id,data){
   const body=JSON.parse(JSON.stringify({...data,id,updatedAt:new Date().toISOString()}));
-  if(mode==='supa'){const a=S[col],i=a.findIndex(x=>x.id===id);i<0?a.push(body):a[i]=body;schedule();const {error}=await sb.from('records').upsert({workspace_id:ws.id,col,id,data:body});if(error)toast('Could not save: '+error.message);return}
+  if(mode==='supa'){const a=S[col],i=a.findIndex(x=>x.id===id);i<0?a.push(body):a[i]=body;schedule();const {error}=await sb.from('records').upsert({workspace_id:ws.id,col,id,data:body});if(error){UNSAVED[col+'|'+id]={col,body};toast('Not saved online ('+error.message+'). It stays on this screen; try again or tell the owner.')}else delete UNSAVED[col+'|'+id];return}
   if(!db){const a=S[col],i=a.findIndex(x=>x.id===id);i<0?a.push(body):a[i]=body;schedule();return}
   try{await db.collection(col).doc(id).set(body)}catch(e){toast(e.code==='invalid_argument'?'You have view-only access, so changes are not saved.':e.code==='quota_exceeded'?'Storage is full; delete old records.':'Could not save. Try again.')}
 }
@@ -75,6 +77,7 @@ async function loadAll(){
   const {data,error}=await sb.from('records').select('col,data').eq('workspace_id',ws.id);
   if(error){$('#status').textContent='Could not load data: '+error.message;return}
   for(const k of Object.keys(S))S[k]=data.filter(r=>r.col===k).map(r=>r.data);
+  for(const {col,body} of Object.values(UNSAVED)){const a=S[col]||(S[col]=[]);if(!a.some(x=>x.id===body.id))a.push(body)}
   live=true;railStatus();schedule();
 }
 async function openWorkspace(w){
