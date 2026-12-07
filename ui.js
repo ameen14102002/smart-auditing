@@ -467,6 +467,7 @@ document.addEventListener('submit',async e=>{
   if(id==='wsCreate'){sb.rpc('create_workspace',{ws_name:val('ws-name')}).then(async({error})=>{if(error)return toast(error.message);await afterLogin();go('home')});return}
   if(id==='wsJoin'){sb.rpc('join_workspace',{code:val('ws-code')}).then(async({data,error})=>{if(error)return toast(error.message.includes('join code')?'No workspace has that join code':error.message);store.set('sa-ws',data);await afterLogin();go('home')});return}
   if(id==='clientForm'){const ex=ui.view==='edit'?C():null,cid=ex?ex.id:nid(),m=formClient();if(!m.name)return toast('Enter the client name');
+    if(m.turnover>50000)return toast('Turnover looks too large for a ₹ crore field — check the unit (e.g. 12.5 crore, not 12500000000).');
     const OD=ui.onboardDraft;const rec={...(ex||{createdAt:new Date().toISOString(),risks:suggestedRisks(m)}),...m};if(!ex&&ui.logoDraft)rec.logo=ui.logoDraft;if(ex&&typeof plAfterSave==='function')plAfterSave(cid,rec);
     if(!ex&&OD&&OD.step==='done'){/* everything derivable from the books rides on the client master */
       rec.roadmap=OD.R;
