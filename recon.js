@@ -203,7 +203,7 @@ const RST={nogstin:['y','No GSTIN in books'],match:['g','Matched'],period:['b','
 function recon(d,k){
   const t=tol(d),months=[],sumRow=()=>({a:T0(),b:T0()}),res0={};let inv=[],warn=[];
   if(k==='r1'||k==='r2'){
-    const bk=k==='r1'?'bS':'bP',pk=k==='r1'?'g1':'g2b',BB=[],PP=[],reg=x=>isGstin(x.g)&&(k==='r1'||taxOf(x)!==0);
+    const bk=k==='r1'?'bS':'bP',pk=k==='r1'?'g1':'g2b',BB=[],PP=[],reg=x=>taxOf(x)!==0;
     const pm=Object.keys(d[pk]||{});
     for(const m of monthsWith(d,bk,pk)){const B=d[bk]?.months?.[m],P=d[pk]?.[m];
       const a=B?(k==='r1'?B.tot:B.inv.filter(reg).reduce((t,x)=>addT(t,x),T0())):null;
