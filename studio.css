@@ -1,0 +1,152 @@
+/* Smart Auditing "Studio" skin (14 Dec 2026). Owner: "everything ... should be rebuilt throughout the website ... make it best".
+   One look end to end, matching the new studio preview (demo.html): a slate-to-teal field, light frosted-glass sheets, a dark glass rail,
+   a serif for headings, Plus Jakarta Sans for text and JetBrains Mono for figures.
+   It only re-skins: it overrides the tokens in styles.css and restyles classes, and touches no markup or logic.
+   Switch with ?skin=navy (the earlier look) or ?skin=classic (the original); the choice is remembered. */
+
+html[data-skin="studio"]{color-scheme:light;
+  --bg:#0b3a48;--sheet:rgba(255,255,255,.0);--card:rgba(255,255,255,.88);--ink:#0d2530;--muted:#4a6470;--line:rgba(13,37,48,.11);
+  --rail:#071c26;--rail2:#0d3340;--acc:#0f766e;--acc-ink:#0b5f58;--acc-soft:rgba(16,185,129,.12);
+  --hi:#d9392e;--md:#f59e0b;--lo:#0e9aa7;--ok:#10B981;--warn-soft:rgba(245,158,11,.16);
+  --sans:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;--serif:'Instrument Serif','Times New Roman',serif;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  --r:18px;--ease:cubic-bezier(.22,1,.36,1);
+  --shadow:0 18px 40px -26px rgba(2,30,40,.6),inset 0 1px 0 rgba(255,255,255,.7);--shadow-lg:0 30px 60px -26px rgba(2,30,40,.7),inset 0 1px 0 rgba(255,255,255,.7)}
+html[data-skin="studio"] body{background:
+  radial-gradient(1100px 760px at 92% -8%,#2aa3a0 0,transparent 58%),radial-gradient(900px 700px at -6% 40%,#17607d 0,transparent 62%),
+  radial-gradient(800px 600px at 60% 112%,#0f6d6a 0,transparent 60%),linear-gradient(180deg,#0b3948,#0c4b59 50%,#0a3d4b) fixed;
+  color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+html[data-skin="studio"] .app{background:none}
+html[data-skin="studio"] a{color:#0b5f58}
+
+/* ---------- headings and figures ---------- */
+html[data-skin="studio"] h1{font:400 clamp(32px,3.4vw,48px)/1.04 var(--serif);letter-spacing:-.02em}
+html[data-skin="studio"] h2{font:400 26px/1.15 var(--serif);letter-spacing:-.01em}
+html[data-skin="studio"] h3{font:700 15px/1.3 var(--sans);letter-spacing:-.005em}
+html[data-skin="studio"] .num,html[data-skin="studio"] td.num,html[data-skin="studio"] .kpi b,html[data-skin="studio"] .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ---------- the rail: dark glass ---------- */
+html[data-skin="studio"] .side{margin:14px 0 14px 14px;height:calc(100vh - 28px);border-radius:26px;padding:16px 12px;background:rgba(5,24,32,.55);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 60px -30px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08);color:#fff;gap:3px}
+html[data-skin="studio"] .brand{padding:4px 8px 16px;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,.1);font:700 15.5px/1.15 var(--sans)}
+html[data-skin="studio"] .brand small{color:rgba(255,255,255,.52);font:500 11.5px var(--sans)}
+html[data-skin="studio"] .brand .mark .logoimg,html[data-skin="studio"] .auth-brand .logoimg{position:relative;display:block;border-radius:11px;background:linear-gradient(162deg,#fbfefe,#cfe3e5)!important;box-shadow:0 8px 18px -6px rgba(0,0,0,.55);overflow:hidden}
+html[data-skin="studio"] .brand .mark .logoimg::before,html[data-skin="studio"] .auth-brand .logoimg::before{content:'';position:absolute;inset:22% 20%;
+  background:linear-gradient(#0d2530 0 0) 0 0/62% 9%,linear-gradient(#10B981 0 0) 0 24%/100% 16%,linear-gradient(#0d2530 0 0) 0 52%/82% 9%,linear-gradient(#0d2530 0 0) 0 74%/54% 9%;background-repeat:no-repeat;opacity:.85}
+html[data-skin="studio"] .brand .mark .logoimg>*,html[data-skin="studio"] .brand .mark .logoimg img{display:none}
+html[data-skin="studio"] .nav a{color:rgba(255,255,255,.7);border-radius:13px;font:600 13.5px var(--sans);min-height:42px;transition:background .25s var(--ease),color .25s}
+html[data-skin="studio"] .nav a svg{opacity:.85}
+html[data-skin="studio"] .nav a:hover{background:rgba(255,255,255,.08);color:#fff}
+html[data-skin="studio"] .nav a.on{background:rgba(255,255,255,.15);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.14);position:relative}
+html[data-skin="studio"] .nav a.on::before{content:'';position:absolute;left:-12px;top:11px;bottom:11px;width:3px;border-radius:0 3px 3px 0;background:#10B981}
+html[data-skin="studio"] .nav .n{margin-left:auto;padding:1px 8px;border-radius:99px;background:rgba(255,255,255,.14);color:#fff;font:700 11px var(--mono)}
+html[data-skin="studio"] .side .foot{color:rgba(255,255,255,.5);border-color:rgba(255,255,255,.1);font:500 12px var(--sans)}
+html[data-skin="studio"] .side canvas,html[data-skin="studio"] .side .sa-still{display:none}
+
+/* ---------- top bar ---------- */
+html[data-skin="studio"] .top{background:rgba(255,255,255,.1);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.14);color:#fff}
+html[data-skin="studio"] .crumbs,html[data-skin="studio"] .crumbs a{color:rgba(255,255,255,.75)}
+html[data-skin="studio"] .crumbs b,html[data-skin="studio"] .crumbs span:last-child{color:#fff}
+html[data-skin="studio"] .searchbox input{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#fff;border-radius:99px;padding-left:40px}
+html[data-skin="studio"] .searchbox input::placeholder{color:rgba(255,255,255,.62)}
+html[data-skin="studio"] .searchbox svg{color:rgba(255,255,255,.75)}
+html[data-skin="studio"] .searchbox .pop{background:#fff;color:var(--ink);border-radius:16px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
+/* the working area is one large frosted sheet, as in the admin-dashboard reference */
+html[data-skin="studio"] #main{position:relative;width:auto;max-width:1380px;margin:18px 18px 30px;padding:clamp(18px,2.2vw,32px);border-radius:30px;min-height:calc(100vh - 118px);color:var(--ink);
+  background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.65);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  box-shadow:0 40px 80px -36px rgba(2,24,32,.7),inset 0 1px 0 rgba(255,255,255,.8)}
+html[data-skin="studio"] #main::before,html[data-skin="studio"] #main::after{display:none}
+
+/* ---------- sheets: light frosted glass ---------- */
+html[data-skin="studio"] .card,html[data-skin="studio"] .panel,html[data-skin="studio"] .kpi,html[data-skin="studio"] .rmcard,html[data-skin="studio"] .banner,
+html[data-skin="studio"] .rmcol,html[data-skin="studio"] .report,html[data-skin="studio"] .reg,html[data-skin="studio"] .section{background:rgba(255,255,255,.94);border:1px solid rgba(13,37,48,.08);border-radius:var(--r);
+  color:var(--ink);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html[data-skin="studio"] .banner{background:rgba(255,246,220,.9);border-color:rgba(245,158,11,.35)}
+html[data-skin="studio"] .card h2,html[data-skin="studio"] .panel h2{margin-bottom:8px}
+html[data-skin="studio"] .kpi{transition:transform .3s var(--ease),box-shadow .3s var(--ease);position:relative;overflow:hidden}
+html[data-skin="studio"] .kpi:hover,html[data-skin="studio"] .rmcard:hover,html[data-skin="studio"] a.card:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg)}
+html[data-skin="studio"] .kpi::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:#10B981}
+html[data-skin="studio"] .kpi.alert::before{background:var(--hi)}html[data-skin="studio"] .kpi:not(.good):not(.alert)::before{background:#f59e0b}
+html[data-skin="studio"] .kpi b{font:600 34px/1 var(--mono);letter-spacing:-.03em}
+html[data-skin="studio"] .rmcard.done{border-color:rgba(16,185,129,.5)}html[data-skin="studio"] .rmcard.late{border-color:rgba(217,57,46,.45)}
+html[data-skin="studio"] .empty{color:var(--muted)}
+
+/* ---------- buttons ---------- */
+html[data-skin="studio"] .btn{height:42px;min-height:42px;padding:0 18px;border-radius:99px;border:0;font:700 13px var(--sans);color:#04261c;background:linear-gradient(180deg,#34e0a6,#10B981);
+  box-shadow:0 10px 24px -10px rgba(16,185,129,.7),inset 0 1px 0 rgba(255,255,255,.4);transition:transform .25s var(--ease),box-shadow .25s,background .25s}
+html[data-skin="studio"] .btn:hover{transform:translateY(-2px);box-shadow:0 16px 30px -10px rgba(16,185,129,.75),inset 0 1px 0 rgba(255,255,255,.4)}
+html[data-skin="studio"] .btn.ghost{background:rgba(255,255,255,.78);color:#0b4b50;border:1px solid rgba(13,37,48,.14);box-shadow:none}
+html[data-skin="studio"] .btn.ghost:hover{background:#fff}
+html[data-skin="studio"] .btn.warn{background:linear-gradient(180deg,#fbbf44,#f59e0b);color:#3b2400;box-shadow:0 10px 24px -10px rgba(245,158,11,.7)}
+html[data-skin="studio"] .btn.sm{height:34px;min-height:34px;padding:0 14px;font-size:12.5px}
+html[data-skin="studio"] .top .btn.ghost{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.28)}
+html[data-skin="studio"] button:focus-visible,html[data-skin="studio"] a:focus-visible,html[data-skin="studio"] input:focus-visible,html[data-skin="studio"] select:focus-visible,html[data-skin="studio"] textarea:focus-visible{outline:2px solid #10B981;outline-offset:2px}
+
+/* ---------- forms ---------- */
+html[data-skin="studio"] input,html[data-skin="studio"] select,html[data-skin="studio"] textarea{background:rgba(255,255,255,.92);border:1px solid rgba(13,37,48,.14);border-radius:12px;color:var(--ink);transition:border-color .2s,box-shadow .2s}
+html[data-skin="studio"] input:focus,html[data-skin="studio"] select:focus,html[data-skin="studio"] textarea:focus{border-color:#10B981;box-shadow:0 0 0 4px rgba(16,185,129,.16);outline:none}
+html[data-skin="studio"] label{font:600 12.5px var(--sans);color:#35505c}
+
+/* ---------- tables, tags, tabs, steppers ---------- */
+html[data-skin="studio"] table{font-size:13.5px}
+html[data-skin="studio"] th{position:sticky;top:0;z-index:1;background:rgba(240,248,248,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font:700 10.5px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:#4a6470;border-bottom:1px solid var(--line)}
+html[data-skin="studio"] td{border-bottom:1px solid var(--line)}
+html[data-skin="studio"] tbody tr{transition:background .2s}
+html[data-skin="studio"] tbody tr:hover{background:rgba(16,185,129,.06)}
+html[data-skin="studio"] .tag,html[data-skin="studio"] .chip{border-radius:99px;font:700 11.5px var(--sans)}
+html[data-skin="studio"] .tag.g{background:rgba(16,185,129,.14);color:#047857}html[data-skin="studio"] .tag.r,html[data-skin="studio"] .tag.H{background:rgba(217,57,46,.13);color:#b91c1c}
+html[data-skin="studio"] .tag.y,html[data-skin="studio"] .tag.M{background:rgba(245,158,11,.18);color:#b45309}html[data-skin="studio"] .tag.b,html[data-skin="studio"] .tag.L{background:rgba(14,154,167,.14);color:#0e7490}
+html[data-skin="studio"] .tag.n{background:rgba(13,37,48,.08);color:#4a6470}
+html[data-skin="studio"] .tabs{border-bottom:1px solid var(--line)}
+html[data-skin="studio"] .tabs a,html[data-skin="studio"] .tabs button{font:600 13.5px var(--sans)}
+html[data-skin="studio"] .tabs .on,html[data-skin="studio"] .tabs [aria-selected=true]{color:#0b5f58;box-shadow:inset 0 -3px 0 #10B981}
+html[data-skin="studio"] .seg{background:rgba(13,37,48,.07);border-radius:99px}
+html[data-skin="studio"] .seg .on,html[data-skin="studio"] .seg [aria-pressed=true]{background:#fff;color:#0d2530;border-radius:99px;box-shadow:0 2px 8px rgba(2,30,40,.15)}
+html[data-skin="studio"] .progress,html[data-skin="studio"] .bar{border-radius:99px}
+html[data-skin="studio"] .stepper .on{color:#047857}
+html[data-skin="studio"] .toast{background:rgba(7,22,30,.9);border:1px solid rgba(255,255,255,.14);border-radius:99px;color:#fff;backdrop-filter:blur(14px)}
+
+/* ---------- sign-in: the same hero as the preview ---------- */
+html[data-skin="studio"] .auth-wrap{background:radial-gradient(900px 620px at 76% 34%,rgba(24,128,138,.42),transparent 66%),radial-gradient(760px 520px at 8% 104%,rgba(16,185,129,.13),transparent 62%),linear-gradient(180deg,#070B12,#09151f 62%,#0b2a33)!important;color:#fff}
+html[data-skin="studio"] .auth-wrap::before,html[data-skin="studio"] .auth-wrap::after{display:none}
+html[data-skin="studio"] .auth-wrap > *{position:relative;z-index:1}
+html[data-skin="studio"] .auth-brand{padding:clamp(28px,5vh,56px) clamp(28px,5.2vw,84px)}
+html[data-skin="studio"] .auth-brand .wordmark{font:700 20px/1.1 var(--sans);letter-spacing:-.01em;color:#fff}
+html[data-skin="studio"] .auth-brand .wordmark small{color:rgba(255,255,255,.55);font:500 12px var(--sans)}
+html[data-skin="studio"] .auth-brand .kick{display:inline-flex;align-items:center;gap:9px;width:fit-content;padding:7px 14px;border-radius:99px;font:600 11.5px var(--sans);letter-spacing:.09em;text-transform:uppercase;color:rgba(255,255,255,.8);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+html[data-skin="studio"] .auth-brand .kick i{display:none}
+html[data-skin="studio"] .auth-brand h1{font:400 clamp(44px,5.6vw,92px)/.98 var(--serif);letter-spacing:-.022em;max-width:13ch;color:#fff;margin:20px 0 20px}
+html[data-skin="studio"] .auth-brand h1 .em{background:none;-webkit-text-fill-color:#8cf0cc;color:#8cf0cc;font-style:italic}
+html[data-skin="studio"] .auth-brand .lede{font:400 clamp(15px,1.3vw,18px)/1.62 var(--sans);color:rgba(255,255,255,.64);max-width:48ch}
+html[data-skin="studio"] .auth-brand li{color:rgba(255,255,255,.8);font-size:14.5px}
+html[data-skin="studio"] .auth-brand li svg circle{stroke:#34e0a6;fill:rgba(16,185,129,.16)}html[data-skin="studio"] .auth-brand li svg path{stroke:#8cf0cc}
+html[data-skin="studio"] .auth-brand .foot{color:rgba(255,255,255,.45)}
+html[data-skin="studio"] .auth-card{background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.14);border-radius:28px;color:#fff;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  box-shadow:0 40px 80px -30px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.14)}
+html[data-skin="studio"] .auth-card::before{display:none}
+html[data-skin="studio"] .auth-card h2{font:400 34px/1.05 var(--serif);color:#fff;letter-spacing:-.015em}
+html[data-skin="studio"] .auth-card .sub,html[data-skin="studio"] .auth-card .note{color:rgba(255,255,255,.66)}
+html[data-skin="studio"] .auth-card label{color:rgba(255,255,255,.78)}
+html[data-skin="studio"] .auth-card input{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:14px;min-height:50px}
+html[data-skin="studio"] .auth-card input::placeholder{color:rgba(255,255,255,.4)}
+html[data-skin="studio"] .auth-card input:focus{border-color:#34e0a6;box-shadow:0 0 0 4px rgba(52,224,166,.18)}
+html[data-skin="studio"] .auth-card .btn{height:50px;width:100%}
+html[data-skin="studio"] .auth-card .btn.wide{background:linear-gradient(180deg,#34e0a6,#10B981);color:#04261c;border:0;box-shadow:0 14px 30px -10px rgba(16,185,129,.7),inset 0 1px 0 rgba(255,255,255,.4);border-radius:99px;font:700 15px var(--sans)}
+html[data-skin="studio"] .auth-card .btn.ghost.wide{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.22);box-shadow:none}
+html[data-skin="studio"] .auth-card .seg{background:rgba(255,255,255,.1)}
+html[data-skin="studio"] .auth-card .seg button{color:rgba(255,255,255,.7)}
+html[data-skin="studio"] .auth-card .seg .on,html[data-skin="studio"] .auth-card .seg [aria-pressed=true],html[data-skin="studio"] .auth-card .seg [aria-selected=true]{background:rgba(255,255,255,.92);color:#0d2530}
+html[data-skin="studio"] .auth-card a,html[data-skin="studio"] .auth-card .show{color:#8cf0cc}
+html[data-skin="studio"] .auth-msg{color:#fcd34d}
+
+@media(max-width:860px){
+  html[data-skin="studio"] #main{margin:10px;border-radius:22px}
+  html[data-skin="studio"] .side{margin:0;height:auto;border-radius:0 0 22px 22px}
+  html[data-skin="studio"] .nav a.on::before{display:none}
+}
+@media(prefers-reduced-motion:reduce){html[data-skin="studio"] *{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* the sign-in page uses #main too: no sheet there */
+html[data-skin="studio"] body.auth #main{margin:0;padding:0;max-width:none;min-height:0;border-radius:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-skin="studio"] .auth-switch{background:rgba(255,255,255,.1);border-radius:99px;padding:4px}
+html[data-skin="studio"] .auth-switch button{color:rgba(255,255,255,.75);border-radius:99px;background:none;font:600 13.5px var(--sans)}
+html[data-skin="studio"] .auth-switch button[aria-pressed="true"]{background:rgba(255,255,255,.94);color:#0d2530;box-shadow:0 4px 12px rgba(0,0,0,.25)}

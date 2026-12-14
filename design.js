@@ -179,126 +179,333 @@ if(typeof ACT!=='undefined'){const _res=ACT.res;ACT.res=t=>{const a=A(),i=+t.dat
 
 
 /* =====================================================================
-   PREVIEW ORCHESTRATION — cinematic hero (Phase 1) + frosted workspace
-   (Phase 2). Guarded: runs only when the preview DOM is present, so it is
-   a no-op in the live app. Uses Lenis (smooth scroll) + GSAP ScrollTrigger
-   when available, with a vanilla fallback.                            */
+   STUDIO PREVIEW (demo.html). Runs only when the preview page's hero is in the DOM, so it is a no-op in the live app.
+   Rewritten 14 Dec 2026.
+   Phase 1: a sticky hero. One scroll position drives everything: the copy and cards leave, the invoice stack (a fixed layer) glides into the
+            sidebar's brand mark while the workspace slides up over the hero like a curtain. Lenis smooths the scroll; GSAP ScrollTrigger
+            stages the reveals; without them it falls back to plain scrolling and IntersectionObserver.
+   Phase 2: the glass workspace. The sample invoices are classified with the same rules as recon.js (match on supplier GSTIN +
+            invoice number; "Value differs" above the tolerance; "Different month"; "Only in books"; "Only in return"; differences
+            inside the tolerance are added into one rounding line), so every number on the page is worked out from the rows.
+            Excel export writes real .xlsx files with SheetJS, loaded from the same CDN the app uses. The GST fetch is only simulated here:
+            in the app it runs through the browser extension and the person types the CAPTCHA and OTP.        */
 (function previewInit(){
   const hero=document.querySelector('[data-preview-hero]');
   if(!hero)return;
-  const body=document.body;
-  body.classList.add('pv2');
-  const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
-  const telCards=$$('.tel-card');
-  const heroVisual=$('.hero-visual');
-  const heroTitle=$('.hero-title');
-  const heroCta=$('.hero-cta');
-  const ws=$('.workspace');
-  const parallaxEls=$$('.px');
+  const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.body.classList.add('pv2');
+  if(reduce)document.documentElement.classList.add('pv2-still');
+  const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t;
+  const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  const inr=n=>Math.round(n).toLocaleString('en-IN');
+  const inr2=n=>n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const lakh=n=>n>=1e7?'₹'+(n/1e7).toFixed(2)+' Cr':n>=1e5?'₹'+(n/1e5).toFixed(2)+' L':'₹'+inr(n);
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-  let lenis=null;
-  if(window.Lenis){
-    try{lenis=new Lenis({duration:1.1,easing:t=>Math.min(1,1.001-Math.pow(2,-10*t)),smoothWheel:true});
-      function raf(time){lenis.raf(time);requestAnimationFrame(raf)}requestAnimationFrame(raf);
-    }catch(e){lenis=null}
+  /* ---------------------------------------------------------------------
+     SAMPLE DATA: 52 supplier invoices, in the books and on the GSTR-2B. Seeded, so it is the same every time.
+     ------------------------------------------------------------------- */
+  const rng=(a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(20260814);
+  const PARTY=[['Gujarat Dyes','GD','24AAACG4417K1Z5'],['Kumar Transport','KT','24AAGFK2290M1ZQ'],['Saharan Polymers','SP','24AAMCS8812P1Z3'],['Bharat Steel','BS','24AABFB1043C1ZX'],
+    ['Metro Office Supply','MO','24AAHCM7766D1ZV'],['Priya Chemicals','PC','24AACFP5081R1Z8'],['Evergreen Packaging','EP','24AADCE3320L1ZK'],['Naveen Fabrics','NF','24AAKFN6154H1Z2'],
+    ['Aryan Machinery','AM','24AAJCA9027B1ZP'],['Shree Textile Mills','ST','24AAECS1188N1Z1'],['Lakshmi Dyestuff','LD','24AAFCL4410G1ZS'],['Western Power Supply','WP','24AAACW0036Q1ZG']];
+  const pad=n=>String(n).padStart(2,'0');
+  function sample(){
+    const B=[],P=[];
+    for(let i=0;i<52;i++){
+      const [party,code,gstin]=PARTY[i%PARTY.length];
+      const tx=Math.round((60000+Math.pow(rng(),1.6)*1350000)/10)*10,tax=Math.round(tx*.18*100)/100,day=1+((i*17)%28);
+      B.push({n:code+'/'+(2000+i*29),party,gstin,d:'2026-08-'+pad(day),rp:'2026-08',tx,tax});
+    }
+    P.push(...B.map(b=>({...b})));
+    /* the exceptions a real month has */
+    B[7].tx+=23000;B[7].tax=Math.round(B[7].tx*.18*100)/100;            /* books carry more than the supplier filed */
+    P[19].rp='2026-09';P[19].d='2026-09-02';                              /* supplier reported it a month late */
+    B[33].tx=21600;B[33].tax=3888;P.splice(33,1);                          /* in the books, never filed by the supplier */
+    P.push({n:'MO/7781',party:'Metro Office Supply',gstin:'24AAHCM7766D1ZV',d:'2026-08-26',rp:'2026-08',tx:17200,tax:3096}); /* filed, not booked */
+    P[2].tax=Math.round((P[2].tax+.4)*100)/100;P[11].tax=Math.round((P[11].tax-.3)*100)/100;P[27].tax=Math.round((P[27].tax+.55)*100)/100; /* rounding */
+    return{B,P};
   }
-  if(lenis&&window.gsap&&window.ScrollTrigger){gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0);}
+  const DATA=sample();
 
-  const hasGSAP=window.gsap&&window.ScrollTrigger;
-  if(hasGSAP){
-    gsap.registerPlugin(ScrollTrigger);
-    gsap.from(heroTitle.querySelectorAll('.ht-line'),{y:40,opacity:0,duration:0.9,stagger:0.12,ease:'power3.out',delay:0.15});
-    gsap.from(heroCta,{y:24,opacity:0,duration:0.8,delay:0.7,ease:'power3.out'});
-    gsap.from(telCards,{y:50,opacity:0,duration:0.8,stagger:0.12,ease:'power3.out',delay:0.5});
-    const heroH=hero.offsetHeight;
-    gsap.to(heroVisual,{yPercent:-18,scale:0.82,opacity:0.35,ease:'none',scrollTrigger:{trigger:hero,start:'top top',end:'bottom top',scrub:1}});
-    gsap.to(heroTitle,{yPercent:-30,opacity:0,ease:'none',scrollTrigger:{trigger:hero,start:'top top',end:'70% top',scrub:1}});
-    gsap.to(heroCta,{opacity:0,yPercent:-20,ease:'none',scrollTrigger:{trigger:hero,start:'top top',end:'60% top',scrub:1}});
-    telCards.forEach((c,i)=>{
-      gsap.to(c,{yPercent:-(12+i*8),opacity:0,ease:'none',scrollTrigger:{trigger:hero,start:'top top',end:'bottom top',scrub:1}});
-    });
-    gsap.from(ws,{y:80,opacity:0,duration:1,ease:'power3.out',scrollTrigger:{trigger:ws,start:'top 85%'}});
-    parallaxEls.forEach(el=>{
-      gsap.fromTo(el,{y:30},{y:-30,ease:'none',scrollTrigger:{trigger:el,start:'top bottom',end:'bottom top',scrub:1}});
-    });
-    gsap.utils.toArray('.ws-reveal').forEach(el=>{
-      gsap.from(el,{y:40,opacity:0,duration:0.7,ease:'power3.out',scrollTrigger:{trigger:el,start:'top 88%'}});
-    });
-  } else {
-    const onScroll=()=>{
-      const y=window.scrollY;
-      const hh=hero.offsetHeight;
-      if(heroVisual){const p=Math.max(0,Math.min(1,y/hh));heroVisual.style.transform=`translateY(${-18*p}%) scale(${1-0.18*p})`;heroVisual.style.opacity=1-0.65*p;}
-      if(heroTitle){heroTitle.style.opacity=1-Math.min(1,y/(hh*0.7));heroTitle.style.transform=`translateY(${-30*Math.min(1,y/(hh*0.7))}%)`;}
-      telCards.forEach((c,i)=>{const p=Math.max(0,Math.min(1,y/hh));c.style.transform=`translateY(${-(12+i*8)*p}%)`;c.style.opacity=1-p;});
-      parallaxEls.forEach(el=>{const r=el.getBoundingClientRect();const p=(r.top+r.height/2-window.innerHeight/2)/window.innerHeight;el.style.transform=`translateY(${(p*-30).toFixed(1)}px)`;});
-      $$('.ws-reveal').forEach(el=>{const r=el.getBoundingClientRect();if(r.top<window.innerHeight*0.92&&!el.classList.contains('in'))el.classList.add('in');});
-    };
-    window.addEventListener('scroll',onScroll,{passive:true});onScroll();
-    requestAnimationFrame(()=>{heroTitle.classList.add('in');heroCta.classList.add('in');telCards.forEach((c,i)=>setTimeout(()=>c.classList.add('in'),150+i*120));});
+  /* same rules as recon.js: key = GSTIN + invoice number; taxable or tax apart by more than the tolerance = differs; other month = timing */
+  function reconcile(tol){
+    const key=x=>x.gstin+'|'+x.n.replace(/[^a-z0-9]/gi,'').toUpperCase();
+    const pm=new Map(DATA.P.map(p=>[key(p),p])),used=new Set(),rows=[];
+    for(const b of DATA.B){const k=key(b),p=pm.get(k);
+      if(p){used.add(k);const dt=Math.abs(b.tx-p.tx),dx=Math.abs(b.tax-p.tax);
+        rows.push({id:b.n,b,p,st:(dt>tol||dx>tol)?'diff':b.rp!==p.rp?'period':'match',dx:b.tax-p.tax})}
+      else rows.push({id:b.n,b,p:null,st:'books',dx:b.tax})}
+    for(const p of DATA.P)if(!used.has(key(p)))rows.push({id:p.n,b:null,p,st:'portal',dx:-p.tax});
+    return rows;
+  }
+  const S={tol:1,filter:'all',rows:[],flags:{},rounding:{n:0,net:0},itc:0,job:{status:'done',text:'Fetched'},pipes:[]};
+  const flag=id=>S.flags[id]||(S.flags[id]={raised:false,explained:false});
+  const ORDER={diff:0,portal:1,books:2,period:3,match:4};
+  const LABEL={match:'Matched',diff:'Value differs',period:'Different month',books:'Only in books',portal:'Only in return'};
+  function compute(){
+    const rows=reconcile(S.tol);S.rounding={n:0,net:0};
+    for(const r of rows)if(r.st==='match'&&Math.abs(r.dx)>.004){S.rounding.n++;S.rounding.net+=r.dx}
+    rows.sort((a,b)=>ORDER[a.st]-ORDER[b.st]||String((a.b||a.p).party).localeCompare((b.b||b.p).party)||a.id.localeCompare(b.id));
+    S.rows=rows;S.itc=DATA.P.reduce((t,p)=>t+p.tax,0);
+  }
+  const cleared=r=>r.st==='match'||flag(r.id).explained;
+  function stats(){
+    const total=S.rows.length,matched=S.rows.filter(cleared).length,open=S.rows.filter(r=>!cleared(r));
+    const unrec=open.reduce((t,r)=>t+(r.st==='period'?0:Math.abs(r.dx)),0);   /* a month's timing is not an ITC difference */
+    const pct=S.itc?100*(1-unrec/S.itc):100;
+    return{total,matched,open:open.length,unrec,pct};
   }
 
-  const state={filter:'all'};
-  const tbody=$('#ws-tbody');
-  const chips=$$('.ws-chip');
-  const maxV=Math.max(...[118000,84200,224000,0,51000,143000,0,76400,99000,302000,38600]);
-  function renderRows(){
-    const rows=window.__WS_ROWS||[];
-    const list=state.filter==='all'?rows:rows.filter(r=>r.st===state.filter);
+  /* ---------------------------------------------------------------------
+     KPIs, with a count-up
+     ------------------------------------------------------------------- */
+  const KPI={};$$('.ws-kpi').forEach(k=>KPI[k.dataset.k]={el:k,kv:$('.kv',k),small:$('small',k),foot:$('.k-foot',k),meter:$('.k-meter i',k),st:$('.k-status',k),shown:0});
+  let kpisPlayed=false;
+  function tween(o,to,dec){
+    if(reduce||!kpisPlayed){o.shown=to;o.kv.textContent=to.toFixed(dec);return}
+    const from=o.shown,t0=performance.now(),dur=900;cancelAnimationFrame(o.raf);
+    const step=now=>{const t=clamp((now-t0)/dur),v=lerp(from,to,1-Math.pow(1-t,3));o.shown=v;o.kv.textContent=v.toFixed(dec);if(t<1)o.raf=requestAnimationFrame(step)};
+    o.raf=requestAnimationFrame(step);
+  }
+  function setStatus(o,cls,text){o.st.className='k-status '+cls;o.st.textContent=text;o.el.classList.toggle('warn',cls==='warn')}
+  function paintKpis(){
+    const s=stats(),j=S.job,done=S.pipes.filter(p=>p.st==='ok').length;
+    tween(KPI.matched,s.matched,0);KPI.matched.small.textContent='/'+s.total;KPI.matched.meter.style.width=(100*s.matched/s.total)+'%';
+    KPI.matched.foot.innerHTML=s.total-s.matched?'<em>'+(s.total-s.matched)+'</em> left to clear':'Every invoice agreed';
+    setStatus(KPI.matched,s.total-s.matched?'warn':'ok',s.total-s.matched?'To clear':'Agreed');
+    tween(KPI.itc,s.pct,1);KPI.itc.meter.style.width=s.pct+'%';
+    KPI.itc.foot.innerHTML='<em>'+lakh(S.itc-s.unrec)+'</em> of <em>'+lakh(S.itc)+'</em> GSTR-2B ITC';
+    setStatus(KPI.itc,s.pct>=99.5?'ok':'warn',s.pct>=99.5?'On track':'Below 99.5%');
+    tween(KPI.open,s.open,0);KPI.open.small.textContent=s.open===1?'query':'queries';KPI.open.meter.style.width=(100*s.open/s.total)+'%';
+    KPI.open.foot.innerHTML=s.open?'<em>₹'+inr(s.unrec)+'</em> ITC divergence':'Nothing open';
+    setStatus(KPI.open,s.open?'warn':'ok',s.open?'Needs review':'Clear');
+    tween(KPI.fetch,done,0);KPI.fetch.meter.style.width=(100*done/3)+'%';
+    KPI.fetch.foot.textContent=j.status==='done'?'GSTR-1 · 2B · 3B · Aug 2026':j.text;
+    setStatus(KPI.fetch,done===3?'ok':'warn',done===3?'Fetched':'Fetching');
+    $$('[data-bind="rec-pct"]').forEach(e=>e.textContent=s.pct.toFixed(1));
+    $$('[data-bind="rec-sub"]').forEach(e=>e.textContent=lakh(S.itc-s.unrec)+' of '+lakh(S.itc)+' ITC agreed');
+  }
+  function playKpis(){if(kpisPlayed)return;kpisPlayed=true;const s=stats(),done=S.pipes.filter(p=>p.st==='ok').length;
+    const to={matched:[s.matched,0],itc:[s.pct,1],open:[s.open,0],fetch:[done,0]};
+    for(const k in to){const o=KPI[k];o.shown=0;kpisPlayed=true;tween(o,to[k][0],to[k][1])}}
+
+  /* ---------------------------------------------------------------------
+     Reconciliation table
+     ------------------------------------------------------------------- */
+  const tbody=$('#ws-tbody'),chips=$('#chips');
+  function paintChips(){
+    const n=k=>k==='all'?S.rows.length:S.rows.filter(r=>r.st===k).length;
+    chips.innerHTML=[['all','All'],['match','Matched'],['diff','Value differs'],['period','Different month'],['books','Only in books'],['portal','Only in return']]
+      .map(([k,l])=>`<button type="button" class="ws-chip${S.filter===k?' on':''}" data-f="${k}" aria-pressed="${S.filter===k}">${l}<span class="n">${n(k)}</span></button>`).join('');
+  }
+  function paintTable(){
+    const list=S.filter==='all'?S.rows:S.rows.filter(r=>r.st===S.filter);
+    const mx=Math.max(...S.rows.map(r=>Math.max(r.b?r.b.tax:0,r.p?r.p.tax:0)));
     tbody.innerHTML=list.map((r,i)=>{
-      const diff=r.port-r.book;
-      const tag={match:['match','Matched'],diff:['diff','Value differs'],bo:['bo','Only in books'],po:['po','Only in portal']}[r.st];
-      const dcol=diff===0?'z':'d';
-      return `<tr class="${r._x?'x':''}" style="animation:wsrow 360ms var(--ease) both;animation-delay:${i*28}ms">
-        <td class="mono">${r.id}</td><td>${r.party}</td>
-        <td class="num">${r.book?r.book.toLocaleString('en-IN'):'—'}</td>
-        <td class="num">${r.port?r.port.toLocaleString('en-IN'):'—'}</td>
-        <td><div class="vbar"><span class="vb book"><i style="width:${(r.book/maxV*100).toFixed(0)}%"></i></span><span class="vb port"><i style="width:${(r.port/maxV*100).toFixed(0)}%"></i></span></div>
-          <span class="vdelta ${dcol}">${diff===0?'✓ 0':(diff>0?'+'+diff.toLocaleString('en-IN'):diff.toLocaleString('en-IN'))}</span></td>
-        <td><span class="tag ${tag[0]}">${tag[1]}</span></td>
-        <td><div class="wact"><button class="wbtn raise" onclick="__pvRaise(this,'${r.id}')">Raise</button><button class="wbtn ${r._x?'done':''}" onclick="__pvExplain(this,'${r.id}')" ${r._x?'disabled':''}>${r._x?'Done':'Explain'}</button></div></td></tr>`;
-    }).join('');
+      const f=flag(r.id),x=f.explained,sup=r.b||r.p,bk=r.b?r.b.tax:0,pt=r.p?r.p.tax:0,diff=bk-pt;
+      const dcls=Math.abs(diff)<=.004?'z':(r.st==='books'||r.st==='portal')?'m':'d';
+      const dtxt=Math.abs(diff)<=.004?'✓ 0.00':(diff>0?'+':'−')+inr2(Math.abs(diff));
+      const act=r.st==='match'&&!x?'<span class="mono" style="color:var(--txt3)">—</span>'
+        :`<div class="wact"><button class="wbtn ${f.raised?'done':'raise'}" data-act="raise" data-id="${esc(r.id)}" ${f.raised?'disabled':''}>${f.raised?'Raised ✓':'Raise'}</button><button class="wbtn ${x?'done':''}" data-act="explain" data-id="${esc(r.id)}" ${x?'disabled':''}>${x?'Explained ✓':'Explain'}</button></div>`;
+      return `<tr class="${x?'x':''}" style="animation:pvRow .36s var(--ease) both;animation-delay:${Math.min(i,14)*26}ms">
+        <td class="mono">${esc(r.id)}</td><td><span class="sup">${esc(sup.party)}</span><span class="gst">${esc(sup.gstin)}</span></td>
+        <td class="num${bk?'':' dim'}">${bk?inr2(bk):'—'}</td><td class="num${pt?'':' dim'}">${pt?inr2(pt):'—'}</td>
+        <td><div class="vcell"><span class="vb book"><i style="--w:${(bk/mx).toFixed(3)}"></i></span><span class="vb port"><i style="--w:${(pt/mx).toFixed(3)}"></i></span><span class="vdelta ${dcls}">${dtxt}</span></div></td>
+        <td><span class="tag ${x?'match':r.st}">${x?'Explained':LABEL[r.st]}</span></td><td>${act}</td></tr>`}).join('');
+    const R=S.rounding;
+    $('#rounding').innerHTML=R.n?`Rounding within ₹${S.tol}: <b>${R.n} bills</b>, net <b>${R.net>=0?'+':'−'}₹${inr2(Math.abs(R.net))}</b>. Added into one line, as in the app, so Net Diff still closes to 0.`:`No bills are being absorbed as rounding at a tolerance of ₹${S.tol}.`;
   }
-  window.__pvRaise=function(btn,id){btn.textContent='Raised ✓';btn.classList.remove('raise');btn.classList.add('done');btn.disabled=true;pvToast('Finding raised for '+id+' — added to the findings hub.');};
-  window.__pvExplain=function(btn,id){const r=(window.__WS_ROWS||[]).find(x=>x.id===id);if(!r)return;r._x=true;pvToast('Marked explained: '+id+' — moved to matched.');renderRows();};
-  chips.forEach(c=>c.addEventListener('click',()=>{state.filter=c.dataset.f;chips.forEach(x=>x.classList.toggle('on',x===c));renderRows();}));
-  renderRows();
 
-  window.__pvRefetch=function(){
-    pvToast('Re-fetch started — pulling portal returns for Aug 2026…');
-    const pipes=window.__WS_PIPES||[];
-    let n=0;
-    const t=setInterval(()=>{
-      pipes.forEach(p=>{if(p.st==='wait'){p.st='run';p.p=0;p.lab='Downloading…';}if(p.st==='run'){p.p=Math.min(1,(p.p||0)+0.12);if(p.p>=1){p.st='ok';p.p=1;p.lab='Downloaded & matched';}}});
-      paintPipes();
-      if(++n>10){clearInterval(t);pvToast('All returns fetched and matched.');}
-    },340);
-  };
+  /* ---------------------------------------------------------------------
+     Findings and queries
+     ------------------------------------------------------------------- */
+  function findings(){
+    const out=S.rows.filter(r=>r.st!=='match'||flag(r.id).explained).map(r=>{
+      const a=r.st==='period'?0:Math.abs(r.dx),sup=(r.b||r.p).party,f=flag(r.id);
+      const sev=r.st==='period'?'lo':a>=4000?'hi':a>=1500?'md':'lo';
+      const titles={diff:'value differs',books:'only in books',portal:'only in the return',period:'booked Aug, supplier filed Sep',match:'explained'};
+      const detail=r.st==='diff'?'Books ITC ₹'+inr2(r.b.tax)+' · GSTR-2B ₹'+inr2(r.p.tax):r.st==='books'?'Not on the supplier\'s GSTR-1: ITC not claimable yet':r.st==='portal'?'On GSTR-2B, no entry in the books: book it or reject it':r.st==='period'?'Same amount, next month\'s return: timing only':'Management explained';
+      return{id:r.id,sev,a,title:r.id+' · '+(f.explained?'explained':titles[r.st]),sup,detail,f,tm:r.st==='period'};
+    }).sort((x,y)=>y.a-x.a);
+    return out;
+  }
+  function paintFinds(){
+    const L=findings(),mx=Math.max(1,...L.map(x=>x.a));
+    const open=L.filter(x=>!x.f.explained).length;
+    $('#finds-sub').textContent=open?open+' open · highest first · materiality is the ITC at stake':'All queries explained';
+    $('#finds').innerHTML=L.map(x=>`<article class="ws-find ${x.sev}${x.f.explained?' done':''}"><div class="fh"><span class="rt">${x.sev==='hi'?'HI':x.sev==='md'?'MD':'LO'}</span><b>${esc(x.title)}</b></div>
+      <div class="mat"><span class="lab">Materiality</span><span class="gauge"><i style="width:${(x.tm?6:Math.max(6,100*x.a/mx)).toFixed(0)}%"></i></span><span class="val">${x.tm?'timing':'₹'+inr(x.a)}</span></div>
+      <div class="fmeta"><span>${esc(x.sup)}</span><span>${esc(x.detail)}</span><span class="st${x.f.explained?' ok':''}">${x.f.explained?'Explained':x.f.raised?'Raised · awaiting explanation':'Open'}</span></div></article>`).join('')||'<div class="ws-panel glass">Nothing to query at this tolerance.</div>';
+  }
+  function refresh(){paintChips();paintTable();paintFinds();paintKpis()}
+
+  /* ---------------------------------------------------------------------
+     GST fetch (simulated): the stages the real app shows, "Waiting for your sign-in" → "Working" → "Reading the files" → "Done"
+     ------------------------------------------------------------------- */
+  S.pipes=[{ret:'GSTR-1',fmt:'JSON',sub:'Outward supplies, Aug 2026',st:'ok',p:1,lab:'Fetched'},
+           {ret:'GSTR-2B',fmt:'Excel',sub:'Auto-drafted ITC (JSON for 1,000+ documents)',st:'ok',p:1,lab:'Fetched'},
+           {ret:'GSTR-3B',fmt:'Filed figures',sub:'Tax declared and paid, Aug 2026',st:'ok',p:1,lab:'Fetched'}];
+  const ICO={run:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-6.2-8.5" stroke-linecap="round"/></svg>',
+    ok:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
+  const PST={ok:'Done',run:'Working',read:'Reading',signin:'Your sign-in',wait:'Queued'};
   function paintPipes(){
-    const wrap=$('#ws-pipe');if(!wrap)return;
-    wrap.innerHTML=(window.__WS_PIPES||[]).map((p,i)=>{
-      const node=p.st==='ok'?'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>':(p.st==='run'?'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.2-8.5" stroke-linecap="round"/></svg>':(i+1));
-      const tc=p.st==='ok'?'#10b981':(p.st==='run'?'#3b82f6':'#8b95a8');
-      return `<div class="pstep ${p.st}"><span class="pnode ${p.st}">${node}</span><div class="pinfo"><b>${p.ret}</b><span>${p.lab}</span><div class="pbar"><i style="width:${(p.p||0)*100}%"></i></div><span class="psub">${p.sub}</span></div><span class="pst" style="color:${tc}">${p.st==='ok'?'Done':p.st==='run'?'Matching':'Queued'}</span></div>`;
-    }).join('');
+    $('#ws-pipe').innerHTML=S.pipes.map((p,i)=>`<div class="pstep ${p.st}"><span class="pnode ${p.st}">${p.st==='ok'?ICO.ok:(p.st==='run'||p.st==='read')?ICO.run:i+1}</span>
+      <div class="pinfo"><b>${p.ret}<i>${p.fmt}</i></b><span class="psub">${esc(p.st==='signin'?'Type the CAPTCHA and OTP in the portal window':p.st==='ok'?p.sub:p.lab)}</span><div class="pbar"><i style="width:${Math.round((p.p||0)*100)}%"></i></div></div>
+      <span class="pst ${p.st}">${PST[p.st]}</span></div>`).join('');
+    const n=S.pipes.filter(p=>p.st==='ok').length,j=S.job;
+    $('#job-line').textContent=j.status==='signin'?'Waiting for your sign-in':j.status==='run'?'Working · '+n+' of 3 returns':j.status==='read'?'Reading the files':'Done · 3 of 3 returns';
   }
-  paintPipes();
+  let fetching=false;
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  async function refetch(){
+    if(fetching)return;fetching=true;const btn=$('[data-act="refetch"]');btn.disabled=true;
+    S.pipes.forEach(p=>{p.st='wait';p.p=0;p.lab='Queued'});S.job={status:'signin',text:'Waiting for your sign-in'};paintPipes();paintKpis();
+    toast('Fetch started. In the app this opens the GST portal for you to sign in.');
+    const sp=reduce?1:1;S.pipes[0].st='signin';paintPipes();await sleep(1500*sp);
+    S.job={status:'run',text:'Working'};
+    for(const p of S.pipes){p.st='run';p.lab='Downloading…';p.p=0;paintPipes();
+      for(let k=1;k<=5;k++){await sleep(190*sp);p.p=k/5;paintPipes()}
+      p.st='ok';p.p=1;p.lab='Fetched';paintPipes();paintKpis()}
+    S.job={status:'read',text:'Reading the files'};paintPipes();S.pipes.forEach(p=>p.st='read');paintPipes();await sleep(700*sp);
+    S.pipes.forEach(p=>{p.st='ok';p.p=1});S.job={status:'done',text:'Done'};paintPipes();refresh();
+    btn.disabled=false;fetching=false;toast('All 3 returns fetched · '+S.rows.length+' documents reconciled.');
+  }
 
-  const dockBtn=$('#ws-dock-btn'),dock=$('#ws-dock');
-  window.__pvToggleDock=()=>dock.classList.toggle('open');
-  if(dockBtn)dockBtn.addEventListener('click',e=>{e.stopPropagation();window.__pvToggleDock();});
-  document.addEventListener('click',e=>{if(dock&&!dock.contains(e.target)&&e.target!==dockBtn)dock.classList.remove('open');});
-  window.__pvExport=function(name){dock&&dock.classList.remove('open');pvToast('Preparing “'+name+'” in Excel…');setTimeout(()=>pvToast('Excel saved: '+name+'.xlsx'),1400);};
+  /* ---------------------------------------------------------------------
+     Excel export: real .xlsx via SheetJS (same CDN as the app's needLib); falls back to CSV if it cannot load
+     ------------------------------------------------------------------- */
+  const XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  const loadXLSX=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=XLSX_URL;s.onload=ok;s.onerror=()=>no(new Error('xlsx'));document.head.appendChild(s)});
+  const r2=n=>Math.round(n*100)/100;
+  function sheetRecon(){return[['Invoice','Supplier','GSTIN','Date','Books taxable (₹)','Books ITC (₹)','GSTR-2B taxable (₹)','GSTR-2B ITC (₹)','Difference in ITC (₹)','Status','Raised','Explained']]
+    .concat(S.rows.map(r=>{const s=r.b||r.p,f=flag(r.id);return[r.id,s.party,s.gstin,s.d,r.b?r.b.tx:0,r.b?r.b.tax:0,r.p?r.p.tx:0,r.p?r.p.tax:0,r2((r.b?r.b.tax:0)-(r.p?r.p.tax:0)),LABEL[r.st],f.raised?'Yes':'',f.explained?'Yes':'']}))}
+  function sheetFinds(){return[['Ref','Rating','Finding','Supplier','ITC at stake (₹)','Detail','State']]
+    .concat(findings().map((x,i)=>['F-'+pad(i+1),x.sev==='hi'?'High':x.sev==='md'?'Medium':'Low',x.title,x.sup,r2(x.a),x.detail,x.f.explained?'Explained':x.f.raised?'Raised':'Open']))}
+  function sheetSummary(){const s=stats();return[['Smart Auditing: GST reconciliation (sample data from the design preview)'],[],['Client','Aryan Textiles'],['Period','Aug 2026'],['Tolerance (₹)',S.tol],[],
+    ['Documents reconciled',s.total],['Matched or explained',s.matched],['Open queries',s.open],['GSTR-2B ITC (₹)',r2(S.itc)],['Unreconciled ITC (₹)',r2(s.unrec)],['ITC reconciled (%)',r2(s.pct)],[],
+    ['ITC reconciled % = 100 × (1 − unreconciled ITC ÷ GSTR-2B ITC). A bill reported in another month is timing, not a difference.']]}
+  function sheetFetch(){return[['Return','Format','Status','Note']].concat(S.pipes.map(p=>[p.ret,p.fmt,PST[p.st],p.sub]),[['','','','Preview simulation. In the app the fetch runs through the browser extension and the person types the CAPTCHA and OTP.']])}
+  const WB={full:[['Summary',sheetSummary],['Reconciliation',sheetRecon],['Findings',sheetFinds],['Fetch log',sheetFetch]],recon:[['Reconciliation',sheetRecon]],finds:[['Findings',sheetFinds]]};
+  const FILE={full:'Smart Auditing - GST audit workbook - Aug 2026',recon:'Smart Auditing - GSTR-2B reconciliation - Aug 2026',finds:'Smart Auditing - Findings - Aug 2026'};
+  let exporting=false;
+  async function doExport(kind){
+    if(exporting)return;exporting=true;
+    const card=$(`.xcard[data-kind="${kind}"]`),bar=card&&$('.xbar i',card),st=card&&$('.xst',card),all=$$('.xcard'),hb=$('[data-act="export"].ws-btn');
+    all.forEach(c=>c.disabled=true);if(hb)hb.disabled=true;card.classList.remove('fin');card.classList.add('busy');
+    const set=(p,t)=>{bar.style.width=p+'%';st.textContent=t};
+    try{
+      set(8,'Loading the Excel writer…');let lib=true;try{await loadXLSX()}catch(e){lib=false}
+      const sheets=WB[kind],made=[];
+      for(let i=0;i<sheets.length;i++){set(18+62*i/sheets.length,'Building sheet '+(i+1)+' of '+sheets.length+': '+sheets[i][0]);await sleep(reduce?0:230);made.push([sheets[i][0],sheets[i][1]()])}
+      set(88,'Writing the file…');await sleep(reduce?0:260);
+      let name;
+      if(lib&&window.XLSX&&XLSX.utils){const wb=XLSX.utils.book_new();
+        for(const [n,rows] of made){const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=(rows[Math.min(1,rows.length-1)]||[]).map((_,j)=>({wch:Math.min(46,Math.max(10,...rows.slice(0,60).map(r=>String(r[j]??'').length)))}));XLSX.utils.book_append_sheet(wb,ws,n)}
+        name=FILE[kind]+'.xlsx';XLSX.writeFile(wb,name)}
+      else{const csv=made[made.length>1?1:0][1].map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\r\n');name=FILE[kind]+'.csv';
+        const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+      set(100,'Saved: '+name);card.classList.remove('busy');card.classList.add('fin');
+      $('#x-log').textContent='Saved '+name+' · '+made.length+' sheet'+(made.length>1?'s':'')+' · '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+      toast(lib?'Excel saved: '+name:'Could not load the Excel writer (offline?). Saved a CSV instead.');
+    }catch(e){card.classList.remove('busy');set(0,'Download .xlsx');toast('Export failed: '+(e&&e.message||e))}
+    all.forEach(c=>c.disabled=false);if(hb)hb.disabled=false;exporting=false;
+  }
 
-  $$('.ws-kpi').forEach(k=>{
-    k.addEventListener('mouseenter',()=>k.classList.add('lift'));
-    k.addEventListener('mouseleave',()=>k.classList.remove('lift'));
+  /* ---------------------------------------------------------------------
+     Toast and the page's own events
+     ------------------------------------------------------------------- */
+  const toastEl=$('#pv-toast');let toastT;
+  function toast(m){toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('show'),3200)}
+  let lenis=null;
+  function goTo(sel){const el=typeof sel==='string'?$(sel):sel;if(!el)return;
+    if(lenis)lenis.scrollTo(el,{offset:sel==='#workspace'?0:-16,duration:1.25});else el.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}
+  document.addEventListener('click',e=>{
+    const t=e.target.closest('[data-f],[data-act],[data-go],.ws-nav a');if(!t||!document.body.contains(t))return;
+    if(t.dataset.f){S.filter=t.dataset.f;paintChips();paintTable();return}
+    if(t.dataset.go){goTo(t.dataset.go);return}
+    if(t.matches('.ws-nav a')){e.preventDefault();goTo('#'+t.dataset.sec);return}
+    const a=t.dataset.act,id=t.dataset.id;
+    if(a==='raise'){flag(id).raised=true;paintTable();paintFinds();toast('Finding raised for '+id+', added to the findings list.')}
+    else if(a==='explain'){flag(id).explained=true;paintChips();paintTable();paintFinds();paintKpis();toast('Marked explained: '+id+'. Cleared from the open queries.')}
+    else if(a==='refetch')refetch();
+    else if(a==='export')doExport(t.dataset.kind);
   });
+  $('#tol').addEventListener('input',e=>{const v=Math.max(0,Math.min(5,parseFloat(e.target.value)||0));S.tol=v;compute();refresh()});
 
-  window.pvToast=function(m){
-    let t=$('#pv2-toast');
-    if(!t){t=document.createElement('div');t.id='pv2-toast';t.style.cssText='position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(12px);z-index:80;padding:12px 22px;border-radius:12px;background:rgba(15,23,38,.94);color:#e7ecfb;font:500 14px "Plus Jakarta Sans",sans-serif;box-shadow:0 18px 44px -10px rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(14px);opacity:0;transition:opacity .2s,transform .2s;max-width:90vw';document.body.appendChild(t);}
-    t.textContent=m;t.style.opacity='1';t.style.transform='translateX(-50%) translateY(0)';
-    clearTimeout(t._t);t._t=setTimeout(()=>{t.style.opacity='0';t.style.transform='translateX(-50%) translateY(12px)';},2600);
-  };
+  compute();paintPipes();refresh();
+
+  /* ---------------------------------------------------------------------
+     PHASE 1: one subject. A stack of invoices under a magnifier, drawn from markup so it is sharp at any size.
+     The lens shows the same stack at 1.8x, so it really magnifies.
+     ------------------------------------------------------------------- */
+  const FRONT=[[62,26],[74,20],[55,30],[70,22],[48,34],[66,24],[58,30],[72,20]];
+  function artHTML(){
+    const rw=(r,i)=>'<div class="rw'+(i===2?' ok':i===5?' q':'')+'">'+(i===2?'<s></s>':'')+'<i style="width:'+r[0]+'%"></i><b style="width:'+r[1]+'%"></b></div>';
+    return '<div class="sheet s1"></div><div class="sheet s2"></div><div class="sheet s3"><div class="sh-top"><span>TAX INVOICE</span><em>GSTR-2B</em></div>'+FRONT.map(rw).join('')+'<div class="sh-foot"><span>ITC AGREED</span><b>99.8%</b></div></div>';
+  }
+  const artEl=$('#cp-art'),magEl=$('#lens-mag');
+  artEl.innerHTML=artHTML();magEl.innerHTML=artHTML();
+  const flier=$('#flier'),tilt=$('.cp-tilt',flier),lensEl=$('.cp-lens',flier);
+  const extras=[$('.cp-glow',flier),lensEl,...$$('.s1,.s2',artEl)];
+  const stage=$('#hero-stage'),mark=$('#ws-mark'),copy=$('.hero-copy'),tel=$('#hero-tel'),cards=$$('.tel-card'),cv=null;
+  const CP=460,LR=92,K=1.8;
+  let home={cx:0,cy:0,s:1},heroH=hero.offsetHeight||innerHeight;const mouse={x:0,y:0,tx:0,ty:0};
+  if(reduce)hero.appendChild(tel);
+  function measure(){heroH=hero.offsetHeight||innerHeight;const r=stage.getBoundingClientRect();home={cx:r.left+r.width/2,cy:r.top+r.height/2,s:r.width/CP}}
+  addEventListener('resize',measure);addEventListener('load',measure);measure();
+  if(window.ResizeObserver)new ResizeObserver(measure).observe(hero);
+  addEventListener('pointermove',e=>{mouse.tx=(e.clientX/innerWidth-.5)*2;mouse.ty=(e.clientY/innerHeight-.5)*2},{passive:true});
+
+  /* ---------------------------------------------------------------------
+     The scroll scrub: one number, p = scrolled / hero height, drives the whole opening.
+     The copy and cards leave first, then the stack glides into the sidebar's brand mark as the workspace rises over it.
+     ------------------------------------------------------------------- */
+  let heroOff=false;
+  function scrub(p,t){
+    const pc=clamp(p,0,1.2);
+    const c1=clamp(pc/.42);copy.style.opacity=(1-c1).toFixed(3);copy.style.transform='translate3d(0,'+(-64*c1).toFixed(1)+'px,0)';
+    tel.style.opacity=(1-clamp(pc/.4)).toFixed(3);tel.classList.toggle('dead',pc>.34);
+    cards.forEach((c,i)=>c.style.transform='translate3d('+(mouse.x*(6+i*5)).toFixed(1)+'px,'+(mouse.y*(4+i*4)-pc*(60+i*56)).toFixed(1)+'px,0)');
+    const tt=ease(clamp((pc-.05)/.85)),m=mark.getBoundingClientRect(),es=(m.height||36)/372;
+    const mx=(m.left||0)+(m.width||36)/2,my=(m.top||0)+(m.height||36)/2;
+    const cx=lerp(home.cx,mx,tt),cy=lerp(home.cy,my,tt)-Math.sin(Math.PI*tt)*46,s=lerp(home.s,es,tt);
+    flier.style.transform='translate3d('+(cx-230*s).toFixed(2)+'px,'+(cy-230*s).toFixed(2)+'px,0) scale('+s.toFixed(4)+')';
+    const rx=(1-tt)*(-mouse.y*6+Math.sin(t*.6)*1.4),ry=(1-tt)*(mouse.x*9+Math.cos(t*.5)*1.8);
+    tilt.style.transform='perspective(1100px) rotateX('+rx.toFixed(2)+'deg) rotateY('+ry.toFixed(2)+'deg)';
+    const ex=(1-clamp(tt*2.4)).toFixed(3);for(const e of extras)e.style.opacity=ex;
+    /* the lens drifts slowly over the stack and follows the pointer */
+    const a=t*.5;let lx=(.58+.1*Math.sin(a)+mouse.x*.05)*CP,ly=(.5+.08*Math.sin(a*1.3+1)+mouse.y*.04)*CP;
+    lx=lerp(lx,.64*CP,clamp(pc*2.4));ly=lerp(ly,.52*CP,clamp(pc*2.4));
+    lensEl.style.transform='translate3d('+lx.toFixed(1)+'px,'+ly.toFixed(1)+'px,0)';
+    magEl.style.transform='translate3d('+(LR-lx*K).toFixed(1)+'px,'+(LR-ly*K).toFixed(1)+'px,0) scale('+K+')';
+    const landed=pc>=1;flier.classList.toggle('off',landed);mark.classList.toggle('landed',landed);
+    heroOff=pc>=1.02;hero.classList.toggle('covered',heroOff);
+  }
+  function frame(now){
+    if(lenis)lenis.raf(now);
+    mouse.x+=(mouse.tx-mouse.x)*.07;mouse.y+=(mouse.ty-mouse.y)*.07;
+    const y=lenis?lenis.scroll:window.scrollY;
+    scrub(y/heroH,now/1000);
+    requestAnimationFrame(frame)}
+
+  /* ---------------------------------------------------------------------
+     Scroll infrastructure: Lenis + ScrollTrigger when present, plain scrolling otherwise
+     ------------------------------------------------------------------- */
+  const hasST=!!(window.gsap&&window.ScrollTrigger);
+  if(!reduce&&window.Lenis){try{lenis=new Lenis({duration:1.15,easing:t=>Math.min(1,1.001-Math.pow(2,-10*t)),smoothWheel:true});if(hasST)lenis.on('scroll',ScrollTrigger.update)}catch(e){lenis=null}}
+  const reveal=el=>{if(!el.classList.contains('in')){el.classList.add('in');if(el.id==='kpis')setTimeout(playKpis,250)}};
+  const revs=$$('.ws-reveal');
+  if(reduce){revs.forEach(el=>el.classList.add('in'));playKpis()}
+  else if(hasST){gsap.registerPlugin(ScrollTrigger);ScrollTrigger.batch(revs,{start:'top 90%',once:true,onEnter:els=>els.forEach((el,i)=>setTimeout(()=>reveal(el),i*90))})}
+  else if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){reveal(en.target);io.unobserve(en.target)}}),{rootMargin:'0px 0px -10% 0px'});revs.forEach(el=>io.observe(el))}
+  else revs.forEach(reveal);
+
+  /* the sidebar follows the section on screen */
+  const links=$$('.ws-nav a'),secs=links.map(a=>$('#'+a.dataset.sec));
+  if('IntersectionObserver' in window){const so=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.dataset.sec===en.target.id))}),{rootMargin:'-35% 0px -55% 0px'});secs.forEach(s=>s&&so.observe(s))}
+
+  if(reduce){scrub(0,0)}else requestAnimationFrame(frame);
+  window.__pv={state:S,stats,scrub:()=>lastP,goTo};   /* a handle for tests and for poking at the preview in the console */
 })();

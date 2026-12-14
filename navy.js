@@ -9,7 +9,7 @@
 (function () {
   'use strict';
   let skin = 'navy';
-  try { const q = new URLSearchParams(location.search).get('skin'); if (q) localStorage.setItem('sa-skin', q); skin = localStorage.getItem('sa-skin') || 'navy'; } catch (e) {}
+  try { const q = new URLSearchParams(location.search).get('skin'); if (q) localStorage.setItem('sa-skin', q); skin = localStorage.getItem('sa-skin') || 'studio'; } catch (e) {}
   if (skin !== 'navy') return;
   document.documentElement.dataset.skin = 'navy';
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;

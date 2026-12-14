@@ -3,242 +3,197 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070B12">
 <title>Smart Auditing — Studio Preview</title>
-<link rel="stylesheet" href="styles.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="design.css">
-<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<!-- Everything that hides content until it animates in is gated on this class, so the page still reads if a script fails. -->
+<script>document.documentElement.classList.add('pv2-js')</script>
 </head>
-<body>
+<body class="pv2">
 
-<!-- =====================================================================
-     PHASE 1 — CINEMATIC HERO (100vh, scroll-linked choreography)
-     ===================================================================== -->
-<section class="hero" data-preview-hero>
-  <div class="hero-inner">
-    <div class="hero-copy">
-      <div class="hero-title">
-        <span class="eyebrow"><span class="dot"></span> GST · Tally · Excel · one workspace</span>
-        <h1>
-          <span class="ht-line">Audit every rupee,</span>
-          <span class="ht-line acc">before it drifts.</span>
-        </h1>
-        <p class="lede">Smart Auditing pulls your GST returns, reconciles them against your books and Tally ledger, and hands you a clean, auditable trail — exported to Excel in one click.</p>
-        <div class="hero-cta">
-          <button class="btn-primary" onclick="document.querySelector('.workspace').scrollIntoView({behavior:'smooth'})">
-            Open the workspace
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <button class="btn-ghost" onclick="window.pvToast('Live demo — real GST fetch, reconciliation and Excel export')">See how it works</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- centerpiece: volumetric data orb -->
-    <div class="hero-visual">
-      <div class="hv-ring r3"></div>
-      <div class="hv-ring r2"></div>
-      <div class="hv-ring r1"></div>
-      <div class="hv-orb"></div>
-      <div class="hv-tick t1"><span class="ic">✓</span>99.8%</div>
-      <div class="hv-tick t2"><span class="ic">↻</span>GSTN</div>
-      <div class="hv-tick t3"><span class="ic">⊞</span>XLSX</div>
-      <div class="hv-core">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="1.5">
-          <circle cx="11" cy="11" r="8" stroke-opacity=".4"/>
-          <path d="M16 16l5 5" stroke-linecap="round"/>
-          <path d="M8.5 11.5l2 2 4.5-5.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-    </div>
-  </div>
-
-  <!-- floating frosted telemetry cards -->
-  <div class="hero-tel">
-    <div class="tel-card ok">
-      <div class="tc-top"><span class="tc-ic">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#34d399" stroke-width="2"><path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </span><span class="tc-lab">ITC Reconciliation</span></div>
-      <b>99.8<small>%</small></b>
-      <div class="tc-sub">8 of 9 invoices matched</div>
-    </div>
-    <div class="tel-card blue">
-      <div class="tc-top"><span class="tc-ic">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#60a5fa" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.2-8.5M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </span><span class="tc-lab">GSTN Auto-Fetch</span></div>
-      <b>Live<small>· 2026</small></b>
-      <div class="tc-sub">Aug returns pulled & parsed</div>
-    </div>
-    <div class="tel-card amber">
-      <div class="tc-top"><span class="tc-ic">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fbbf24" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke-linejoin="round"/><path d="M14 2v6h6M8 13h8M8 17h5" stroke-linecap="round"/></svg>
-      </span><span class="tc-lab">XLSX Audit Trail</span></div>
-      <b>Instant<small>· 1 click</small></b>
-      <div class="tc-sub">W/Ps, tables & observations</div>
-    </div>
-  </div>
-
-  <div class="hero-scroll"><span class="mouse"></span>Scroll to explore</div>
-</section>
-
-<!-- =====================================================================
-     PHASE 2 — FROSTED-GLASS WORKSPACE
-     ===================================================================== -->
-<section class="workspace">
-  <div class="ws-shell">
-    <!-- fixed sidebar -->
-    <aside class="ws-side">
-      <div class="sbrand">
-        <span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="11" cy="11" r="7" stroke-opacity=".6"/><path d="M16 16l5 5M8.5 11.5l2 2 4.5-5.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <div><b>Smart Auditing</b><small>Monthly internal audit</small></div>
-      </div>
-      <nav class="ws-nav">
-        <div class="slabel">Workspace</div>
-        <a class="on" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Audit Overview</a>
-        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.2-8.5M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round"/></svg>GST Fetch Automation</a>
-        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16M16 4v16" stroke-linecap="round"/></svg>Tally / Ledger Match</a>
-        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 7-8M21 7v5M21 7h-5" stroke-linecap="round" stroke-linejoin="round"/></svg>Variance Reports</a>
-        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke-linejoin="round"/><path d="M14 2v6h6" stroke-linecap="round"/></svg>Excel Export</a>
-      </nav>
-      <div class="sfoot">Audit period <b>Aug 2026</b> · client Aryan Textiles</div>
-    </aside>
-
-    <!-- main column -->
-    <main class="ws-main">
-      <div class="ws-head ws-reveal">
-        <div>
-          <h2>Audit Overview</h2>
-          <div class="ws-crumb">Reconciliation · <b>Aryan Textiles</b> · GST Aug 2026</div>
-        </div>
-        <div class="ws-actions">
-          <button class="ws-btn" onclick="window.__pvRefetch()">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.2-8.5M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Re-fetch returns
-          </button>
-        </div>
-      </div>
-
-      <!-- KPI row -->
-      <div class="ws-kpis">
-        <div class="ws-kpi em ws-reveal"><div class="k-top"><span class="k-lab">Invoices matched</span><span class="k-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#34d399" stroke-width="2"><path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><b>8<small>/9</small></b><div class="k-foot"><span class="up">99.8% match rate</span></div></div>
-        <div class="ws-kpi am ws-reveal"><div class="k-top"><span class="k-lab">GST fetched</span><span class="k-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fbbf24" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.2-8.5M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><b>₹3.62<small>L</small></b><div class="k-foot">GSTN portal · auto-parsed</div></div>
-        <div class="ws-kpi rd ws-reveal"><div class="k-top"><span class="k-lab">Open variances</span><span class="k-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fca5a5" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><b>1<small>query</small></b><div class="k-foot"><span class="dn">₹11,500 divergence</span></div></div>
-        <div class="ws-kpi bl ws-reveal"><div class="k-top"><span class="k-lab">Excel exported</span><span class="k-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#60a5fa" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke-linejoin="round"/><path d="M14 2v6h6" stroke-linecap="round"/></svg></span></div><b>6<small>W/Ps</small></b><div class="k-foot">XLSX · one click</div></div>
-      </div>
-
-      <!-- GSTR reconciliation table -->
-      <div class="ws-panel glass ws-reveal px">
-        <div class="p-head">
-          <div>
-            <h3>GSTR-2B ↔ Books Reconciliation</h3>
-            <div class="p-sub">GST returns auto-fetched from the portal, agreed to the ledger</div>
-          </div>
-          <span class="sp"></span>
-        </div>
-        <p class="p-desc">Every invoice fetched from GSTN is matched against the books and the Tally ledger. Divergences are flagged by value, by period, and by which side they appear on.</p>
-        <div class="ws-chips">
-          <button class="ws-chip on" data-f="all">All <span class="n">9</span></button>
-          <button class="ws-chip" data-f="match">Matched <span class="n">6</span></button>
-          <button class="ws-chip" data-f="diff">Value differs <span class="n">1</span></button>
-          <button class="ws-chip" data-f="bo">Only in books <span class="n">1</span></button>
-          <button class="ws-chip" data-f="po">Only in portal <span class="n">1</span></button>
-        </div>
-        <div class="ws-table-wrap">
-          <table class="ws-table">
-            <thead><tr>
-              <th>Invoice</th><th>Supplier</th><th class="num" style="text-align:right">Books (₹)</th>
-              <th class="num" style="text-align:right">Portal (₹)</th><th>Variance</th><th>Status</th><th></th>
-            </tr></thead>
-            <tbody id="ws-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- two columns: fetch pipeline + findings -->
-      <div class="ws-cols">
-        <div class="ws-panel glass ws-reveal">
-          <div class="p-head">
-            <div>
-              <h3>GST Fetch Pipeline</h3>
-              <div class="p-sub">Return-by-return, from portal to match</div>
-            </div>
-            <span class="sp"></span>
-          </div>
-          <p class="p-desc">Returns are fetched from the GSTN portal with our Playwright automation, then parsed and pushed into the reconciliation engine.</p>
-          <div class="ws-cols" style="grid-template-columns:1fr;gap:10px" id="ws-pipe"></div>
-        </div>
-
-        <div class="ws-cols ws-reveal" style="display:flex;flex-direction:column;gap:14px">
-          <div class="ws-panel glass" style="padding:14px">
-            <div class="p-head"><div><h3 style="font-size:15px">Findings &amp; Queries</h3></div></div>
-          </div>
-          <div class="ws-find hi">
-            <div class="fh"><span class="rt">HI</span><b>INV-2026-04821 · value mismatch</b></div>
-            <div class="mat"><span class="lab">Materiality</span><span class="gauge"><i style="width:72%"></i></span><span class="val">₹11,500</span></div>
-            <div class="fmeta"><span>Books ₹48,200</span><span>Portal ₹59,700</span><span class="ov">Raised · awaiting explanation</span></div>
-          </div>
-          <div class="ws-find md">
-            <div class="fh"><span class="rt">MD</span><b>INV-2026-04903 · only in books</b></div>
-            <div class="mat"><span class="lab">Materiality</span><span class="gauge"><i style="width:40%"></i></span><span class="val">₹51,000</span></div>
-            <div class="fmeta"><span>Missing from portal</span><span>Period check advised</span></div>
-          </div>
-          <div class="ws-find lo">
-            <div class="fh"><span class="rt">LO</span><b>INV-2026-04955 · period lag</b></div>
-            <div class="mat"><span class="lab">Materiality</span><span class="gauge"><i style="width:22%"></i></span><span class="val">₹6,400</span></div>
-            <div class="fmeta"><span>Booked Apr, portal May</span><span class="up" style="color:var(--emerald-l)">Auto-resolved</span></div>
-          </div>
-        </div>
-      </div>
-    </main>
-  </div>
-</section>
-
-<button class="ws-dock-btn" id="ws-dock-btn">
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke-linejoin="round"/><path d="M14 2v6h6M8 13h8M8 17h5" stroke-linecap="round"/></svg>
-  Export to Excel
-</button>
-<div class="ws-dock glass" id="ws-dock">
-  <div class="wpanel">
-    <h4>Export the audit trail</h4>
-    <p class="dsub">Reusable workbook — all W/Ps, tables and observations in one file.</p>
-    <div class="dx">
-      <button class="e" onclick="window.__pvExport('Audit Workbook')">
-        <span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16M16 4v16" stroke-linecap="round"/></svg></span>
-        <span class="tx"><b>Full Audit Workbook</b><span>Client W/Ps · 6 sheets</span></span><span class="go">→</span>
-      </button>
-      <button class="e" onclick="window.__pvExport('Reconciliation')">
-        <span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 7-8M21 7v5M21 7h-5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <span class="tx"><b>Reconciliation Sheet</b><span>GSTR ↔ books table</span></span><span class="go">→</span>
-      </button>
-      <button class="e" onclick="window.__pvExport('Findings')">
-        <span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <span class="tx"><b>Findings &amp; Observations</b><span>Queries + materiality</span></span><span class="go">→</span>
-      </button>
+<!-- The centrepiece: a stack of invoices under a magnifier, built from markup so it stays sharp at any size.
+     Drawn at 460px and scaled by design.js, which also fills #cp-art and the lens with the same invoice stack. -->
+<div class="flier" id="flier" aria-hidden="true">
+  <div class="cp-tilt">
+    <div class="cp-glow" data-x></div>
+    <div class="cp-art" id="cp-art"></div>
+    <div class="cp-lens" data-x>
+      <i class="lens-handle"></i>
+      <div class="lens-glass"><div class="lens-mag" id="lens-mag"></div></div>
+      <i class="lens-ring"></i>
     </div>
   </div>
 </div>
 
-<script>
-/* preview data consumed by design.js previewInit() — a slice of the real
-   recon workflow so the table renders from the same shape the engine uses */
-window.__WS_ROWS=[
-  {id:'INV-2026-04812',party:'Gujarat Dyes',book:118000,port:118000,st:'match'},
-  {id:'INV-2026-04818',party:'Kumar Transport',book:36580,port:36580,st:'match'},
-  {id:'INV-2026-04821',party:'Saharan Polymers',book:48200,port:59700,st:'diff'},
-  {id:'INV-2026-04830',party:'Bharat Steel',book:224000,port:224000,st:'match'},
-  {id:'INV-2026-04845',party:'Metro Office Supply',book:0,port:51000,st:'po'},
-  {id:'INV-2026-04852',party:'Priya Chemicals',book:143000,port:143000,st:'match'},
-  {id:'INV-2026-04861',party:'Evergreen Packaging',book:51000,port:0,st:'bo'},
-  {id:'INV-2026-04870',party:'Naveen Fabrics',book:76400,port:76400,st:'match'},
-  {id:'INV-2026-04903',party:'Aryan Machinery',book:99000,port:0,st:'bo'}
-];
-window.__WS_PIPES=[
-  {ret:'GSTR-2B',lab:'Queued',sub:'Aug 2026 · GSTN portal',st:'wait',p:0},
-  {ret:'GSTR-3B',lab:'Queued',sub:'Aug 2026 · GSTN portal',st:'wait',p:0},
-  {ret:'GSTR-1',lab:'Queued',sub:'Aug 2026 · outward supply',st:'wait',p:0}
-];
-</script>
+<!-- Telemetry cards: their own fixed layer so they float in front of the centerpiece. -->
+<div class="hero-tel" id="hero-tel">
+  <div class="tel-card ok">
+    <div class="tc-top"><span class="tc-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#34d399" stroke-width="2.2"><path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tc-lab">ITC Reconciliation</span></div>
+    <b><span data-bind="rec-pct">99.8</span><small>%</small></b>
+    <div class="tc-sub" data-bind="rec-sub">—</div>
+  </div>
+  <div class="tel-card blue">
+    <div class="tc-top"><span class="tc-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#60a5fa" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-6.2-8.5M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tc-lab">GSTN Auto-Fetch</span></div>
+    <b>Live<small>· your browser</small></b>
+    <div class="tc-sub">GSTR-1 · 2B · 3B, you sign in</div>
+  </div>
+  <div class="tel-card amber">
+    <div class="tc-top"><span class="tc-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fbbf24" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke-linejoin="round"/><path d="M14 2v6h6M8 13h8M8 17h5" stroke-linecap="round"/></svg></span><span class="tc-lab">XLSX Audit Trail</span></div>
+    <b>Instant<small>· 1 click</small></b>
+    <div class="tc-sub">4 sheets: summary to findings</div>
+  </div>
+</div>
+
+<div class="landing">
+
+<!-- =====================================================================
+     PHASE 1: CINEMATIC HERO. Sticky, so the workspace slides up over it like a curtain.
+     ===================================================================== -->
+<section class="hero" id="hero" data-preview-hero aria-label="Smart Auditing">
+  <div class="hero-bg" aria-hidden="true"></div>
+  <div class="hero-beam" aria-hidden="true"></div>
+  <div class="hero-word" aria-hidden="true">Audit</div>
+  <div class="hero-grain" aria-hidden="true"></div>
+
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <span class="eyebrow rise" style="--i:0"><span class="dot"></span>GST · Tally · Excel, one audit workspace</span>
+      <h1 class="rise" style="--i:1">Audit GST on autopilot.<span class="acc"> Reconcile to the last rupee.</span></h1>
+      <p class="lede rise" style="--i:2">Smart Auditing fetches GSTR-1, 2B and 3B through your own browser, ties every invoice to your Tally books, and hands you a signed-off Excel audit trail. Every difference is listed. None is hidden.</p>
+      <div class="hero-cta rise" style="--i:3">
+        <button class="btn-primary" type="button" data-go="#workspace">Open the workspace
+          <span class="arr"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+        <button class="btn-ghost" type="button" data-go="#sec-recon">See the reconciliation</button>
+      </div>
+      <div class="hero-proof rise" style="--i:4">Tally XML · CSV / Excel from any accounting software</div>
+    </div>
+    <div class="hero-stage" id="hero-stage"></div>
+  </div>
+
+  <div class="hero-scroll" aria-hidden="true"><span class="mouse"></span>Scroll</div>
+</section>
+
+<!-- =====================================================================
+     PHASE 2: FROSTED-GLASS WORKSPACE
+     ===================================================================== -->
+<section class="workspace" id="workspace" aria-label="Audit workspace">
+  <div class="ws-shell">
+
+    <aside class="ws-side glass" aria-label="Audit modules">
+      <div class="sbrand">
+        <span class="mark" id="ws-mark" role="img" aria-label="Smart Auditing"></span>
+        <div><b>Smart Auditing</b><small>Monthly internal audit</small></div>
+      </div>
+      <nav class="ws-nav">
+        <div class="slabel">Modules</div>
+        <a class="on" href="#sec-overview" data-sec="sec-overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Audit Overview</a>
+        <a href="#sec-fetch" data-sec="sec-fetch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.2-8.5M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round"/></svg>GST Fetch Automation</a>
+        <a href="#sec-recon" data-sec="sec-recon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16M16 4v16" stroke-linecap="round"/></svg>Tally / Ledger Match</a>
+        <a href="#sec-variance" data-sec="sec-variance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 7-8M21 7v5M21 7h-5" stroke-linecap="round" stroke-linejoin="round"/></svg>Variance Reports</a>
+        <a href="#sec-export" data-sec="sec-export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke-linejoin="round"/><path d="M14 2v6h6" stroke-linecap="round"/></svg>Excel Export</a>
+      </nav>
+      <div class="sfoot"><span>Audit period <b>Aug 2026</b></span><span>Client <b>Aryan Textiles</b></span><span class="sample">Sample data</span></div>
+    </aside>
+
+    <main class="ws-main">
+
+      <header class="ws-head ws-reveal" id="sec-overview">
+        <div>
+          <h2>Audit Overview</h2>
+          <div class="ws-crumb">GST reconciliation · <b>Aryan Textiles</b> · Aug 2026</div>
+        </div>
+        <div class="ws-actions">
+          <button class="ws-btn" type="button" data-act="refetch"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.2-8.5M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round"/></svg>Re-fetch returns</button>
+          <button class="ws-btn primary" type="button" data-act="export" data-kind="full"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" stroke-linecap="round" stroke-linejoin="round"/></svg>Export to Excel</button>
+        </div>
+      </header>
+
+      <div class="ws-kpis ws-reveal" id="kpis">
+        <div class="ws-kpi" data-k="matched"><div class="k-top"><span class="k-lab">Invoices matched</span><span class="k-status ok">Agreed</span></div><b><span class="kv">0</span><small></small></b><div class="k-meter"><i></i></div><div class="k-foot"></div></div>
+        <div class="ws-kpi" data-k="itc"><div class="k-top"><span class="k-lab">ITC reconciled</span><span class="k-status ok">On track</span></div><b><span class="kv">0</span><small>%</small></b><div class="k-meter"><i></i></div><div class="k-foot"></div></div>
+        <div class="ws-kpi" data-k="open"><div class="k-top"><span class="k-lab">Open variances</span><span class="k-status warn">Needs review</span></div><b><span class="kv">0</span><small></small></b><div class="k-meter"><i></i></div><div class="k-foot"></div></div>
+        <div class="ws-kpi" data-k="fetch"><div class="k-top"><span class="k-lab">GST returns fetched</span><span class="k-status ok">Fetched</span></div><b><span class="kv">0</span><small>/3</small></b><div class="k-meter"><i></i></div><div class="k-foot"></div></div>
+      </div>
+
+      <section class="ws-panel glass ws-reveal" id="sec-recon">
+        <div class="p-head">
+          <div>
+            <h3>GSTR-2B ↔ Books reconciliation</h3>
+            <div class="p-sub">Tally ledger against what suppliers filed, invoice by invoice</div>
+          </div>
+          <span class="sp"></span>
+          <label class="tol">Ignore differences up to ₹ <input id="tol" type="number" min="0" max="5" step="1" value="1" inputmode="numeric" aria-label="Tolerance in rupees"></label>
+        </div>
+        <p class="p-desc">Each invoice fetched from the GST portal is matched to the books by supplier GSTIN and invoice number. Differences inside the tolerance are not listed one by one: they are added into a single rounding line, as in the app.</p>
+        <div class="ws-chips" id="chips" role="group" aria-label="Filter by status"></div>
+        <div class="ws-table-wrap">
+          <table class="ws-table">
+            <thead><tr>
+              <th>Invoice</th><th>Supplier</th><th class="r">Books ITC (₹)</th><th class="r">GSTR-2B ITC (₹)</th><th>Variance</th><th>Status</th><th><span class="sr">Actions</span></th>
+            </tr></thead>
+            <tbody id="ws-tbody"></tbody>
+          </table>
+        </div>
+        <div class="ws-foot" id="rounding"></div>
+      </section>
+
+      <div class="ws-cols">
+        <section class="ws-panel glass ws-reveal" id="sec-fetch">
+          <div class="p-head">
+            <div><h3>GST fetch pipeline</h3><div class="p-sub" id="job-line">Fetched · 3 of 3 returns</div></div>
+            <span class="sp"></span>
+          </div>
+          <p class="p-desc">The fetch runs through the Smart Auditing browser extension. You sign in on the GST portal and type the CAPTCHA and OTP yourself; nothing is filed or changed there. This preview only simulates the run.</p>
+          <div class="pipe" id="ws-pipe"></div>
+        </section>
+
+        <section class="ws-reveal" id="sec-variance" aria-label="Findings and queries">
+          <div class="ws-panel glass finds-head">
+            <div class="p-head"><div><h3>Findings &amp; queries</h3><div class="p-sub" id="finds-sub"></div></div></div>
+          </div>
+          <div class="finds" id="finds"></div>
+        </section>
+      </div>
+
+      <section class="ws-panel glass ws-reveal" id="sec-export">
+        <div class="p-head">
+          <div><h3>Excel export</h3><div class="p-sub" id="x-log">Real .xlsx files with amounts as numbers, built from the figures above.</div></div>
+          <span class="sp"></span>
+        </div>
+        <div class="xgrid">
+          <button class="xcard" type="button" data-act="export" data-kind="full">
+            <span class="xic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16M16 4v16" stroke-linecap="round"/></svg></span>
+            <span class="xtx"><b>Full audit workbook</b><span>Summary · Reconciliation · Findings · Fetch log</span></span>
+            <span class="xbar"><i></i></span><span class="xst">Download .xlsx</span>
+          </button>
+          <button class="xcard" type="button" data-act="export" data-kind="recon">
+            <span class="xic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 7-8M21 7v5M21 7h-5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="xtx"><b>Reconciliation sheet</b><span>GSTR-2B ↔ books, every invoice</span></span>
+            <span class="xbar"><i></i></span><span class="xst">Download .xlsx</span>
+          </button>
+          <button class="xcard" type="button" data-act="export" data-kind="finds">
+            <span class="xic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="xtx"><b>Findings &amp; observations</b><span>Queries with materiality</span></span>
+            <span class="xbar"><i></i></span><span class="xst">Download .xlsx</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</section>
+</div>
+
+<div class="pv-toast" id="pv-toast" role="status" aria-live="polite"></div>
+
+<!-- Smooth scroll and scroll orchestration. If any of these fail to load, design.js falls back to plain scrolling. -->
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 <script src="design.js"></script>
 </body>
 </html>
