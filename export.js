@@ -170,6 +170,6 @@ const _xlsxSaveX=xlsxSave;xlsxSave=async function(sheets,name){
     a.download=fn+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000);toast('Excel saved: '+fn)
   }catch(e){console.error(e);toast('The Excel report could not be built: '+(e&&e.message||e))}};
 /* the client copy: a workbook made for Excel (dashboard, register to fill in), not the printed report */
-ACT.xClient=async()=>{const a=A(),c=C();try{toast('Preparing the Excel for the client…');const R=buildClient([a]),L=R.sheets.map(sh=>[sh.name,null,{styled:sh}]);L.__ia=R.props;await xlsxSave(L,c.name+' - Audit observations and actions - '+a.title+(a.period?' - '+a.period:''))}catch(x){console.error(x);toast('The client Excel could not be built: '+(x&&x.message||x))}};
+ACT.xClient=async()=>{const a=A(),c=C();try{toast('Preparing the Excel for the client…');const R=buildClient([a]),L=R.sheets.map(sh=>[sh.name,null,{styled:sh}]);L.__ia=R.props;await xlsxSave(L,c.name+' - Audit observations and actions - '+a.title+(a.period?' - '+a.period:'')+(['Reported','Closed'].includes(a.stage)?' - v1.0':' - draft v0.1'))}catch(x){console.error(x);toast('The client Excel could not be built: '+(x&&x.message||x))}};
 /* the audit's own Excel is the audit report of that audit, with every procedure's working */
 ACT.xAudit=async()=>{const a=A(),c=C();toast('Preparing the audit report in Excel…');await xlsxSave(auditReportSheets([a],a.title),'Smart Auditing - Internal audit report - '+c.name+' - '+a.title+(a.period?' - '+a.period:''))};

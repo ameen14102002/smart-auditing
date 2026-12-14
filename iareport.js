@@ -354,33 +354,63 @@
   }
 
   /* ===== Client copy: a workbook made for Excel (not the report on paper) =====
-     Dashboard with live figures, one filterable Register the client fills in (owner, date, status, response),
-     Work done, Checklist and a short Guide. Figures on the Dashboard are formulas on the Register. */
+     Dashboard (live figures, two charts, top priorities, what worked), Register (observation in five parts, management's response,
+     follow-up, days overdue, 25 spare rows), Work done, Checklist and a Read me. Colours follow the data (conditional formats). */
   function buildClient(audits, opt = {}) {
     const D = collect(audits, opt), { cl, procs, op, IA, DA, final } = D; audits = D.audits;
     const c0 = cl[0] || {}, cname = cl.map(c => c.name).join(', '), periods = [...new Set(audits.map(a => a.period).filter(Boolean))].join(', '), area = audits.map(a => a.title).join('; ');
     const status = final ? 'Final' : 'Draft for discussion', date = today();
     const logo = cl.length === 1 && typeof clogoPng === 'function' ? clogoPng(cl[0]) : null;
     const hf = { l: 'Strictly private and confidential', r: cname, fl: firmName(), fc: '', fr: status + '  |  ' + fmtD(date) };
-    const all = [...IA, ...DA], n = all.length, e = 6 + Math.max(n, 1);
-    const RTX = { H: 'High', M: 'Medium', L: 'Low' };
-    const INP = { fill: 'FFF6DB' };
-    const letter = c => IAX.ref(1, c).replace(/\d+/, '');
+    const all = [...IA, ...DA], n = all.length, SPARE = 25, T = n + SPARE, R1 = 8, RL = R1 + T - 1;
+    const RTX = { H: 'High', M: 'Medium', L: 'Low' }, KICK = ('Internal audit  |  ' + cname).toUpperCase();
+    const INP = { fill: 'FFF6DB' }, GREEN = ['E1EAE0', '3F6247'], AMB = ['F4E8CC', '7D5A10'], RED = ['F2DDD7', '8E2F20'];
+    const L = c => IAX.ref(1, c).replace(/\d+/, '');
+    const OPEN_NOT = (st) => `${st},"<>Closed",${st},"<>Implemented"`;
 
-    /* ---- Register ---- */
-    const COLS = [{ h: 'Ref.', w: 8, k: 'c' }, { h: 'Rating', w: 10, k: 'r' }, { h: 'Observation', w: 32, k: 'b' }, { h: 'Area', w: 20 }, { h: 'What we found', w: 42 }, { h: 'Why it matters', w: 34 }, { h: 'What we recommend', w: 40 },
-      { h: 'Impact (₹)', w: 13, k: 'n' }, { h: 'Owner', w: 16 }, { h: 'Target date', w: 13, k: 'd' }, { h: 'Status', w: 13, k: 'c' }, { h: 'Management response', w: 38 }];
-    const cRate = 3, cArea = 5, cAmt = 9, cOwn = 10, cDue = 11, cSt = 12, cRef = 2;      /* sheet columns (A is a spacer) */
-    const rng = c => `Register!$${letter(c)}$7:$${letter(c)}$${e}`;
-    const inp = (v, h) => ({ v: v ?? '', st: { ...ST.td(h || 'left'), ...INP } });
-    const reg = DataSheet('Register', 'Observations and actions', ('Internal audit  |  ' + cname).toUpperCase(), COLS,
-      all.map(x => [x.ref, x.r, x.t, x.area, x.cond || '', x.eff || '', x.rec || '', x.amt || '', inp(x.owner), inp(x.due, 'center'), inp(x.st, 'center'), inp(x.resp)]),
-      { hf, tab: 'B5483A', logo, freezeCol: 4, sub: 'Cream columns (Owner, Target date, Status, Management response) are for management to complete. Use the filter arrows on the heading row. The Dashboard updates as you change them.', list: { col: 'Status', values: STATUS }, empty: 'No observations were raised.' });
-    /* extra pale head on the columns the client fills */
-    for (let c = cOwn; c <= cSt + 1; c++) reg.style(6, c, { ...ST.th(c === cSt || c === cDue ? 'center' : 'left'), fill: 'F2E3B3' });
+    /* ---------- Register ---------- */
+    const RC = { ref: 2, rate: 3, obs: 4, area: 5, cond: 6, crit: 7, cause: 8, eff: 9, rec: 10, amt: 11, agree: 12, act: 13, own: 14, due: 15, st: 16, done: 17, late: 18, note: 19 };
+    const RW = [2, 8, 10, 32, 20, 40, 34, 28, 32, 38, 13, 13, 36, 16, 13, 13, 13, 11, 34, 2];
+    const rg = c => `Register!$${L(c)}$${R1}:$${L(c)}$${RL}`;
+    const reg = IAX.sheet('Register', RW, { portrait: false, hf, freeze: { row: 7, col: 4 }, titles: '$6:$7', zoom: 100, tab: 'B5483A', filter: IAX.ref(7, 2) + ':' + IAX.ref(RL, 19) });
+    reg.height(1, 6);
+    if (logo) { const h = 30, w = Math.min(120, Math.round(logo.w * h / logo.h)), hh = Math.round(w * logo.h / logo.w); reg.images.push({ png: logo.png, x: 10, y: 6, w, h: hh, alt: 'Client logo' }); }
+    reg.set(2, 2, KICK, { font: { b: true, sz: 8, c: C.mute }, al: { v: 'bottom' } }); reg.height(2, logo ? 40 : 16);
+    reg.set(3, 2, 'Observations and management response', { font: { name: 'Cambria', sz: 18, c: C.ink }, al: { v: 'center' } }); reg.height(3, 30);
+    for (let c = 2; c <= 19; c++) reg.style(4, c, { border: { b: ['medium', C.gold] } }); reg.height(4, 5);
+    reg.set(5, 2, 'Please complete the cream columns: say whether you agree, what will be done, who is responsible, by when, and the status. Colours and the Dashboard update on their own.', { font: { i: true, sz: 9, c: C.sub }, al: { v: 'center' } }); reg.height(5, 20);
+    const band = (c1, c2, t, fill, fc) => reg.merge(6, c1, 6, c2, t, { font: { b: true, sz: 9, c: fc }, fill, al: { h: 'left', v: 'center', indent: 1 }, border: { l: ['thin', C.white] } });
+    band(2, 11, 'AUDITOR\'S OBSERVATION', 'E6E0D2', C.ink); band(12, 17, 'MANAGEMENT\'S RESPONSE  —  PLEASE COMPLETE', 'F2E3B3', '5E4A12'); band(18, 19, 'FOLLOW-UP', 'E6E0D2', C.ink); reg.height(6, 20);
+    const HD = [[2, 'Ref.', 'center'], [3, 'Rating', 'center'], [4, 'Observation', 'left'], [5, 'Area', 'left'], [6, 'What we found', 'left'], [7, 'What should happen (criteria)', 'left'], [8, 'Cause', 'left'], [9, 'Why it matters', 'left'], [10, 'What we recommend', 'left'], [11, 'Impact (₹)', 'right'],
+      [12, 'Agree?', 'center'], [13, 'Action agreed', 'left'], [14, 'Owner', 'left'], [15, 'Target date', 'center'], [16, 'Status', 'center'], [17, 'Date closed', 'center'], [18, 'Days overdue', 'center'], [19, 'Auditor\'s follow-up note', 'left']];
+    for (const [c, t, h] of HD) reg.set(7, c, t, c >= 12 && c <= 17 ? { ...ST.th(h), fill: 'F2E3B3' } : ST.th(h)); reg.height(7, 30);
+    const dateV = v => (v && /^\d{4}-\d{2}-\d{2}/.test(v)) ? { date: String(v).slice(0, 10) } : '';
+    for (let i = 0; i < T; i++) {
+      const r = R1 + i, x = all[i], z = i % 2 === 1, td = (h, e = {}) => ({ ...ST.td(h, { z }), ...e }), ip = (h, e = {}) => ({ ...ST.td(h), ...INP, ...e });
+      if (x) {
+        reg.set(r, RC.ref, x.ref, td('center')); reg.set(r, RC.rate, RTX[x.r], ST.pill(x.r)); reg.set(r, RC.obs, x.t, td('left', { font: { b: true, sz: 10, c: C.ink } })); reg.set(r, RC.area, x.area, td('left'));
+        reg.set(r, RC.cond, x.cond || '', td('left')); reg.set(r, RC.crit, x.crit || '—', td('left')); reg.set(r, RC.cause, x.cause || '—', td('left')); reg.set(r, RC.eff, x.eff || '', td('left')); reg.set(r, RC.rec, x.rec || '', td('left'));
+        reg.set(r, RC.amt, x.amt || '', numSt(x.amt, td('right')));
+        reg.set(r, RC.agree, '', ip('center')); reg.set(r, RC.act, x.resp || '', ip('left')); reg.set(r, RC.own, x.owner || '', ip('left')); reg.set(r, RC.due, dateV(x.due), ip('center', { num: DT }));
+        reg.set(r, RC.st, x.st || 'Open', ip('center')); reg.set(r, RC.done, '', ip('center', { num: DT }));
+        const ln = Math.max(...[[x.t, 32, 1], [x.cond, 40], [x.crit, 34], [x.cause, 28], [x.eff, 32], [x.rec, 38], [x.resp, 36], [x.area, 20]].map(([t, w]) => lines(String(t || ''), w, 10))); reg.height(r, Math.max(30, Math.min(150, ln * lh(10) + 6)));
+      } else {
+        for (let c = RC.ref; c <= RC.amt; c++) reg.set(r, c, '', { ...ST.td(c === 3 || c === 2 ? 'center' : 'left', { z }), num: c === RC.amt ? IN0 : undefined });
+        for (const c of [RC.agree, RC.act, RC.own, RC.due, RC.st, RC.done]) reg.set(r, c, '', ip(c === RC.act || c === RC.own ? 'left' : 'center', c === RC.due || c === RC.done ? { num: DT } : {})); reg.height(r, 20);
+      }
+      reg.set(r, RC.late, { f: `IF(OR(${IAX.ref(r, RC.due)}="",${IAX.ref(r, RC.st)}="Closed",${IAX.ref(r, RC.st)}="Implemented"),"",IF(TODAY()>${IAX.ref(r, RC.due)},TODAY()-${IAX.ref(r, RC.due)},""))` }, td('center', { font: { b: true, sz: 10, c: C.ink }, num: '0' }));
+      reg.set(r, RC.note, '', ip('left'));
+    }
+    reg.list(R1, RC.agree, RL, RC.agree, ['Agree', 'Partly agree', 'Disagree']); reg.list(R1, RC.st, RL, RC.st, STATUS);
+    const sq = (c1, c2) => `${IAX.ref(R1, c1)}:${IAX.ref(RL, c2 || c1)}`, stC = `$${L(RC.st)}${R1}`, dueC = `$${L(RC.due)}${R1}`;
+    reg.condfmt(sq(RC.st), [{ f: `${stC}="Closed"`, font: GREEN[1], fill: GREEN[0], b: true }, { f: `${stC}="Implemented"`, font: GREEN[1], fill: GREEN[0] }, { f: `${stC}="In progress"`, font: AMB[1], fill: AMB[0] }, { f: `${stC}="Not accepted"`, font: RED[1], fill: RED[0] }]);
+    reg.condfmt(sq(RC.due), [{ f: `AND(${dueC}<>"",${dueC}<TODAY(),${stC}<>"Closed",${stC}<>"Implemented")`, font: RED[1], fill: RED[0], b: true }]);
+    reg.condfmt(sq(RC.late), [{ f: `AND(ISNUMBER($${L(RC.late)}${R1}),$${L(RC.late)}${R1}>0)`, font: RED[1], fill: RED[0], b: true }]);
+    reg.condfmt(sq(RC.ref, RC.amt), [{ f: `${stC}="Closed"`, font: C.mute }]);
 
-    /* ---- Dashboard ---- */
-    const W = [2, ...Array(12).fill(12.5), 2], dash = IAX.sheet('Dashboard', W, { portrait: false, hf, zoom: 100, tab: '7A3E2F' }), S = dash;
+    /* ---------- Dashboard ---------- */
+    const W = [2, ...Array(12).fill(12.5), 2], S = IAX.sheet('Dashboard', W, { portrait: true, onePage: true, hf, zoom: 100, tab: '7A3E2F' });
+    const H2 = (r, t) => { S.merge(r, 2, r, 13, t, { font: { name: 'Cambria', b: true, sz: 12, c: C.ink }, border: { b: ['thin', C.ink] }, al: { v: 'bottom' } }); S.height(r, 24); };
     S.height(1, 8);
     if (logo) { const h = 44, w = Math.min(170, Math.round(logo.w * h / logo.h)), hh = Math.round(w * logo.h / logo.w); S.images.push({ png: logo.png, x: 14, y: 10, w, h: hh, alt: 'Client logo' }); }
     S.merge(2, 2, 2, 13, 'INTERNAL AUDIT  ·  CLIENT COPY  ·  ' + status.toUpperCase(), { font: { b: true, sz: 8, c: C.mute }, al: { h: 'right', v: 'top' } }); S.height(2, 54);
@@ -388,70 +418,108 @@
     S.merge(4, 2, 4, 13, area + (periods ? '   ·   ' + periods : ''), { font: { name: 'Cambria', sz: 12, c: C.sub }, al: { v: 'center' } }); S.height(4, 22);
     for (let c = 2; c <= 13; c++) S.style(5, c, { border: { b: ['medium', C.gold] } }); S.height(5, 6); S.height(6, 12);
     const tile = (i, label, f, fill, fc, num) => { const c1 = 2 + i * 2;
-      S.merge(7, c1, 7, c1 + 1, label, { font: { b: true, sz: 8, c: fc }, fill, al: { h: 'center', v: 'bottom' } });
-      S.merge(8, c1, 8, c1 + 1, n || /^SUM|^COUNT/.test('') ? f : f, { font: { name: 'Cambria', b: true, sz: 24, c: fc }, fill, num, al: { h: 'center', v: 'center' } }); };
-    const cnt = k => ({ f: n ? `COUNTIF(${rng(cRate)},"${RTX[k]}")` : '0' });
-    S.height(7, 18); S.height(8, 44);
-    tile(0, 'OBSERVATIONS', { f: n ? `COUNTA(${rng(cRef)})` : '0' }, C.label, C.ink);
-    tile(1, 'HIGH', cnt('H'), RT.H[1], RT.H[2]); tile(2, 'MEDIUM', cnt('M'), RT.M[1], RT.M[2]); tile(3, 'LOW', cnt('L'), RT.L[1], RT.L[2]);
-    tile(4, 'STILL OPEN', { f: n ? `COUNTIFS(${rng(cSt)},"<>Closed",${rng(cSt)},"<>Implemented",${rng(cRef)},"<>")` : '0' }, C.label, C.ink);
-    tile(5, 'IMPACT (₹)', { f: n ? `SUM(${rng(cAmt)})` : '0' }, C.label, C.ink, IN0);
-    S.height(9, 12);
-    S.merge(10, 2, 10, 3, 'Overall opinion', { ...ST.lab, al: { v: 'center', indent: 1 } }); S.merge(10, 4, 10, 6, op, ST.op(op, 12));
-    S.merge(10, 7, 10, 13, OPDEF[op] || '', { ...ST.p, al: { v: 'center', wrap: true, indent: 1 } }); S.height(10, 50);
-    S.height(11, 14);
-    /* by area */
-    S.merge(12, 2, 12, 13, 'By area', { font: { name: 'Cambria', b: true, sz: 12, c: C.ink }, border: { b: ['thin', C.ink] }, al: { v: 'bottom' } }); S.height(12, 22); S.height(13, 4);
-    const H2 = [['Area', 2, 5, 'left'], ['High', 6, 6, 'center'], ['Medium', 7, 7, 'center'], ['Low', 8, 8, 'center'], ['Total', 9, 9, 'center'], ['Open', 10, 10, 'center'], ['Share of observations', 11, 13, 'left']];
-    for (const [t, a, b, h] of H2) S.merge(14, a, 14, b, t, ST.th(h)); S.height(14, 22);
-    const areas = [...new Set([...procs.map(p => p.f.name), ...all.map(x => x.area)])];
-    let r = 15; const r0 = r;
+      S.merge(7, c1, 7, c1 + 1, label, { font: { b: true, sz: 8, c: fc }, fill, al: { h: 'center', v: 'bottom' }, border: { l: ['thin', C.white] } });
+      S.merge(8, c1, 8, c1 + 1, f, { font: { name: 'Cambria', b: true, sz: 24, c: fc }, fill, num, al: { h: 'center', v: 'center' }, border: { l: ['thin', C.white] } }); };
+    const cntR = k => ({ f: n ? `COUNTIF(${rg(RC.rate)},"${RTX[k]}")` : '0' });
+    const OVER = `COUNTIFS(${rg(RC.due)},"<"&TODAY(),${rg(RC.due)},"<>",${OPEN_NOT(rg(RC.st))},${rg(RC.ref)},"<>")`;
+    S.height(7, 18); S.height(8, 46);
+    tile(0, 'OBSERVATIONS', { f: n ? `COUNTA(${rg(RC.ref)})` : '0' }, C.label, C.ink);
+    tile(1, 'HIGH', cntR('H'), RT.H[1], RT.H[2]); tile(2, 'MEDIUM', cntR('M'), RT.M[1], RT.M[2]); tile(3, 'LOW', cntR('L'), RT.L[1], RT.L[2]);
+    tile(4, 'OVERDUE', { f: n ? OVER : '0' }, C.label, C.ink);
+    tile(5, 'CLOSED', { f: n ? `IF(COUNTA(${rg(RC.ref)})=0,0,COUNTIF(${rg(RC.st)},"Closed")/COUNTA(${rg(RC.ref)}))` : '0' }, C.label, C.ink, '0%');
+    S.condfmt('J7:K8', [{ f: '$J$8>0', font: RED[1], fill: RED[0] }, { f: '$J$8=0', font: GREEN[1], fill: GREEN[0] }]);
+    S.merge(9, 2, 9, 13, { f: n ? `"Still open: "&COUNTIFS(${OPEN_NOT(rg(RC.st))},${rg(RC.ref)},"<>")&"      ·      Financial impact noted: ₹ "&TEXT(SUM(${rg(RC.amt)}),"[>=10000000]##\\,##\\,##\\,##0;[>=100000]##\\,##\\,##0;##,##0")` : '"No observations were raised."' }, { font: { sz: 9, c: C.sub }, al: { h: 'center', v: 'center' } }); S.height(9, 20);
+    S.height(10, 8);
+    S.merge(11, 2, 11, 3, 'Overall opinion', { ...ST.lab, al: { v: 'center', indent: 1 } }); S.merge(11, 4, 11, 6, op, ST.op(op, 12));
+    S.merge(11, 7, 11, 13, OPDEF[op] || '', { ...ST.p, al: { v: 'center', wrap: true, indent: 1 } }); S.height(11, 50); S.height(12, 12);
+    /* tables first (the charts read them), laid out below the charts */
+    const CH1 = 14, CHR = 16;                     /* chart band: rows 14 .. 14+CHR-1 */
+    H2(13, 'Where things stand');
+    for (let r = CH1; r < CH1 + CHR; r++) S.height(r, 19);
+    let r = CH1 + CHR + 1;
+    H2(r, 'By area'); r++; S.height(r, 4); r++;
+    for (const [t, a, b, h] of [['Area', 2, 5, 'left'], ['High', 6, 6, 'center'], ['Medium', 7, 7, 'center'], ['Low', 8, 8, 'center'], ['Total', 9, 9, 'center'], ['Open', 10, 10, 'center'], ['Overdue', 11, 11, 'center'], ['Impact (₹)', 12, 13, 'right']]) S.merge(r, a, r, b, t, ST.th(h)); S.height(r, 22); r++;
+    const areas = [...new Set([...procs.map(p => p.f.name), ...all.map(x => x.area)])], ar0 = r;
     for (const ar of areas) {
-      const q = `"${ar.replace(/"/g, '""')}"`, z = (r - r0) % 2 === 1, td = h => ST.td(h, { z });
+      const q = `"${ar.replace(/"/g, '""')}"`, z = (r - ar0) % 2 === 1, td = h => ST.td(h, { z }), A = rg(RC.area);
       S.merge(r, 2, r, 5, ar, td('left'));
-      ['High', 'Medium', 'Low'].forEach((k, i) => S.set(r, 6 + i, { f: n ? `COUNTIFS(${rng(cArea)},${q},${rng(cRate)},"${k}")` : '0' }, td('center')));
+      ['High', 'Medium', 'Low'].forEach((k, i) => S.set(r, 6 + i, { f: n ? `COUNTIFS(${A},${q},${rg(RC.rate)},"${k}")` : '0' }, td('center')));
       S.set(r, 9, { f: `SUM(${IAX.ref(r, 6)}:${IAX.ref(r, 8)})` }, { ...td('center'), font: { b: true, sz: 10, c: C.ink } });
-      S.set(r, 10, { f: n ? `COUNTIFS(${rng(cArea)},${q},${rng(cSt)},"<>Closed",${rng(cSt)},"<>Implemented")` : '0' }, td('center'));
-      S.merge(r, 11, r, 13, { f: `IF(${IAX.ref(r, 9)}=0,"",REPT("█",${IAX.ref(r, 9)}*2))` }, { font: { sz: 10, c: C.blue }, border: { b: ['thin', C.hair] }, fill: z ? C.zebra : undefined, al: { v: 'center', indent: 1 } }); S.height(r, 20); r++;
+      S.set(r, 10, { f: n ? `COUNTIFS(${A},${q},${OPEN_NOT(rg(RC.st))})` : '0' }, td('center'));
+      S.set(r, 11, { f: n ? `COUNTIFS(${A},${q},${rg(RC.due)},"<"&TODAY(),${rg(RC.due)},"<>",${OPEN_NOT(rg(RC.st))})` : '0' }, td('center'));
+      S.merge(r, 12, r, 13, { f: n ? `SUMIFS(${rg(RC.amt)},${A},${q})` : '0' }, numSt(1, td('right')));
+      S.height(r, 20); r++;
     }
-    S.set(r, 2, 'Total', ST.tot('left')); for (let c = 3; c <= 5; c++) S.style(r, c, ST.tot('left')); S.merge(r, 2, r, 5, 'Total', ST.tot('left'));
-    for (let c = 6; c <= 10; c++) S.set(r, c, { f: `SUM(${IAX.ref(r0, c)}:${IAX.ref(r - 1, c)})` }, ST.tot('center'));
-    for (let c = 11; c <= 13; c++) S.style(r, c, ST.tot('left')); S.height(r, 20); r += 2;
-    /* by status */
-    S.merge(r, 2, r, 13, 'Progress on actions', { font: { name: 'Cambria', b: true, sz: 12, c: C.ink }, border: { b: ['thin', C.ink] }, al: { v: 'bottom' } }); S.height(r, 22); r++; S.height(r, 4); r++;
-    S.merge(r, 2, r, 5, 'Status', ST.th('left')); S.merge(r, 6, r, 7, 'Count', ST.th('center')); S.merge(r, 8, r, 13, '', ST.th('left')); S.height(r, 22); r++;
-    STATUS.forEach((st, i) => { const z = i % 2 === 1; S.merge(r, 2, r, 5, st, ST.td('left', { z })); S.merge(r, 6, r, 7, { f: n ? `COUNTIF(${rng(cSt)},"${st}")` : '0' }, ST.td('center', { z }));
-      S.merge(r, 8, r, 13, { f: `IF(${IAX.ref(r, 6)}=0,"",REPT("█",${IAX.ref(r, 6)}*2))` }, { font: { sz: 10, c: { 'Implemented': '4E7A5A', 'Closed': '4E7A5A', 'Not accepted': 'B5483A' }[st] || C.blue }, border: { b: ['thin', C.hair] }, fill: z ? C.zebra : undefined, al: { v: 'center', indent: 1 } }); S.height(r, 20); r++; });
+    const ar1 = r - 1; S.merge(r, 2, r, 5, 'Total', ST.tot('left'));
+    for (let c = 6; c <= 11; c++) S.set(r, c, { f: `SUM(${IAX.ref(ar0, c)}:${IAX.ref(ar1, c)})` }, ST.tot('center'));
+    S.merge(r, 12, r, 13, { f: `SUM(${IAX.ref(ar0, 12)}:${IAX.ref(ar1, 12)})` }, ST.tot('right', IN0)); S.height(r, 20);
+    S.condfmt(`${IAX.ref(ar0, 11)}:${IAX.ref(r, 11)}`, [{ f: `${IAX.ref(ar0, 11)}>0`, font: RED[1], b: true }]);
+    r++; S.merge(r, 2, r, 13, { f: n ? `IF(${IAX.ref(r - 1, 9)}=COUNTA(${rg(RC.ref)}),"✔  Check: the totals above agree with the Register.","✖  Check: the totals above do not agree with the Register. An area on the Register may have been renamed.")` : '"✔  Check: nothing to compare."' }, { font: { i: true, sz: 9, c: C.sub }, al: { v: 'center' } }); S.height(r, 20);
+    S.condfmt(`B${r}`, [{ f: `LEFT($B$${r},1)="✖"`, font: RED[1], b: true }, { f: `LEFT($B$${r},1)="✔"`, font: GREEN[1] }]);
+    r += 2;
+    /* progress on actions */
+    H2(r, 'Progress on actions'); r++; S.height(r, 4); r++;
+    for (const [t, a, b, h] of [['Status', 2, 5, 'left'], ['Count', 6, 7, 'center'], ['Share', 8, 9, 'center']]) S.merge(r, a, r, b, t, ST.th(h)); S.height(r, 22); r++;
+    const st0 = r;
+    STATUS.forEach((st, i) => { const z = i % 2 === 1; S.merge(r, 2, r, 5, st, ST.td('left', { z })); S.merge(r, 6, r, 7, { f: n ? `COUNTIF(${rg(RC.st)},"${st}")` : '0' }, ST.td('center', { z }));
+      S.merge(r, 8, r, 9, { f: n ? `IF(COUNTA(${rg(RC.ref)})=0,0,${IAX.ref(r, 6)}/COUNTA(${rg(RC.ref)}))` : '0' }, { ...ST.td('center', { z }), num: '0%' }); S.height(r, 20); r++; });
+    const st1 = r - 1; r++;
+    /* most serious */
+    H2(r, 'Most serious observations (the first five on the Register)'); r++; S.height(r, 4); r++;
+    for (const [t, a, b, h] of [['Ref.', 2, 2, 'center'], ['Rating', 3, 3, 'center'], ['Observation', 4, 8, 'left'], ['Owner', 9, 10, 'left'], ['Target date', 11, 11, 'center'], ['Status', 12, 13, 'center']]) S.merge(r, a, r, b, t, ST.th(h)); S.height(r, 22); r++;
+    const tp0 = r;
+    for (let i = 0; i < 5; i++) { const rr = R1 + i, z = i % 2 === 1, fx = c => ({ f: `IF(Register!${IAX.ref(rr, RC.ref)}="","",Register!${IAX.ref(rr, c)}&"")` });
+      S.set(r, 2, fx(RC.ref), ST.td('center', { z })); S.set(r, 3, fx(RC.rate), { ...ST.td('center', { z }), font: { b: true, sz: 9, c: C.ink } }); S.merge(r, 4, r, 8, fx(RC.obs), { ...ST.td('left', { z }), font: { b: true, sz: 10, c: C.ink } });
+      S.merge(r, 9, r, 10, fx(RC.own), ST.td('left', { z })); S.set(r, 11, { f: `IF(Register!${IAX.ref(rr, RC.due)}="","",Register!${IAX.ref(rr, RC.due)})` }, { ...ST.td('center', { z }), num: DT }); S.merge(r, 12, r, 13, fx(RC.st), ST.td('center', { z })); S.height(r, 22); r++; }
+    S.condfmt(`C${tp0}:C${r - 1}`, [{ f: `$C${tp0}="High"`, font: RT.H[2], fill: RT.H[1], b: true }, { f: `$C${tp0}="Medium"`, font: RT.M[2], fill: RT.M[1], b: true }, { f: `$C${tp0}="Low"`, font: RT.L[2], fill: RT.L[1], b: true }]);
+    S.condfmt(`L${tp0}:M${r - 1}`, [{ f: `OR($L${tp0}="Closed",$L${tp0}="Implemented")`, font: GREEN[1], fill: GREEN[0] }, { f: `$L${tp0}="In progress"`, font: AMB[1], fill: AMB[0] }]);
     r++;
-    /* sheet guide and document control */
-    S.merge(r, 2, r, 13, 'In this workbook', { font: { name: 'Cambria', b: true, sz: 12, c: C.ink }, border: { b: ['thin', C.ink] }, al: { v: 'bottom' } }); S.height(r, 22); r++; S.height(r, 4); r++;
-    const prepBy = audits.map(a => whoN(a.prepBy)).filter(Boolean)[0] || '', revBy = audits.map(a => whoN(a.revBy)).filter(Boolean)[0] || '';
-    [['Register', 'Every observation with what we found, why it matters and what we recommend. Management completes the cream columns.'], ['Work done', 'The checks we carried out and their outcome.'], ['Checklist', 'Each audit step and its result.'], ['Guide', 'What the ratings and statuses mean, and the limits of our work.']]
-      .forEach(([s, t]) => { S.merge(r, 2, r, 3, s, { ...ST.link }); S.link(r, 2, `'${s}'!A1`); S.merge(r, 4, r, 13, t, { ...ST.p, border: { b: ['thin', C.hair] }, al: { v: 'center', wrap: true, indent: 1 } }); S.height(r, 20); r++; });
-    r++;
-    [['Prepared by', prepBy || '—'], ['Reviewed by', revBy || '—'], ['Issued', fmtD(date) + ' by ' + firmName()]].forEach(([k, v]) => { S.merge(r, 2, r, 3, k, ST.lab); S.merge(r, 4, r, 13, v, ST.val()); S.height(r, 18); r++; });
+    /* what worked */
+    const okp = procs.filter(p => p.tone === 'ok');
+    H2(r, 'Where controls worked'); r++; S.height(r, 4); r++;
+    if (okp.length) okp.slice(0, 8).forEach((p, i) => { const z = i % 2 === 1; S.set(r, 2, '✔', { font: { b: true, sz: 11, c: GREEN[1] }, fill: z ? C.zebra : undefined, border: { b: ['thin', C.hair] }, al: { h: 'center', v: 'center' } }); S.merge(r, 3, r, 5, p.f.name, ST.td('left', { z, b: true })); S.merge(r, 6, r, 13, String(p.f.plain || 'No exceptions noted.').slice(0, 180), ST.td('left', { z })); S.height(r, 24); r++; });
+    else { S.merge(r, 2, r, 13, 'No area was free of exceptions in this review.', { font: { i: true, sz: 10, c: C.sub }, al: { indent: 1 } }); S.height(r, 20); r++; }
+    r++; S.merge(r, 2, r, 13, 'Start with the Read me sheet if this is your first time in the workbook.', { ...ST.link }); S.link(r, 2, "'Read me'!A1"); S.height(r, 20);
+    /* charts read the tables above */
+    const CA = `Dashboard!$B$${ar0}:$B$${ar1}`;
+    S.chart({ type: 'bar', stacked: true, title: 'Observations by area', cats: CA, from: [1, CH1 - 1], to: [7, CH1 - 1 + CHR], series: [
+      { name: 'High', ref: `Dashboard!$F$${ar0}:$F$${ar1}`, color: 'B5483A' }, { name: 'Medium', ref: `Dashboard!$G$${ar0}:$G$${ar1}`, color: 'C58A1B' }, { name: 'Low', ref: `Dashboard!$H$${ar0}:$H$${ar1}`, color: '4E7A5A' }] });
+    S.chart({ type: 'col', title: 'Actions by status', cats: `Dashboard!$B$${st0}:$B$${st1}`, from: [7, CH1 - 1], to: [13, CH1 - 1 + CHR], legend: false, gap: 45, series: [
+      { name: 'Actions', ref: `Dashboard!$F$${st0}:$F$${st1}`, color: '7A3E2F', label: '211F1C', points: ['B5483A', 'C58A1B', '7FA088', 'A6A6A6', '4E7A5A'] }] });
 
-    /* ---- Work done ---- */
+    /* ---------- Work done ---------- */
     const OC = { ok: ST.pill('L'), warn: ST.pill('M'), bad: ST.pill('H'), none: ST.pill('') };
-    const work = DataSheet('Work done', 'Work done', ('Internal audit  |  ' + cname).toUpperCase(),
+    const work = DataSheet('Work done', 'Work done', KICK,
       [{ h: 'Ref.', w: 8, k: 'c' }, { h: 'Area', w: 30, k: 'b' }, { h: 'What we looked at', w: 56 }, { h: 'Outcome', w: 24, k: 'c' }, { h: 'Exceptions', w: 12, k: 'n' }, { h: 'Amount involved (₹)', w: 18, k: 'n' }],
       procs.map(p => [p.wp, p.f.name, String(p.f.plain || '').slice(0, 400), { v: OUTCOME[p.tone], st: OC[p.tone] }, p.f.problems.length + p.obs.filter(o => !p.f.problems.some(q => sameT(q.t, o.title))).length, Math.round(p.f.money || 0) || '']),
       { hf, tab: 'C58A1B', logo, freezeCol: 3, sub: 'Outcome: green = no exceptions noted, amber = exceptions noted, red = significant exceptions, grey = not performed.', empty: 'No procedures yet.' });
 
-    /* ---- Checklist ---- */
+    /* ---------- Checklist ---------- */
     const steps = [];
     for (const a of audits) for (const it of (a.items || [])) steps.push([a.title, it.q, { v: { ok: 'Satisfactory', ex: 'Exception', na: 'Not applicable' }[it.r] || 'Not tested', st: it.r === 'ok' ? ST.pill('L') : it.r === 'ex' ? ST.pill('H') : ST.pill('') }, it.n || '']);
-    const chk = DataSheet('Checklist', 'Audit checklist', ('Internal audit  |  ' + cname).toUpperCase(),
+    const chk = DataSheet('Checklist', 'Audit checklist', KICK,
       [{ h: 'Audit', w: 24 }, { h: 'Audit step', w: 62, k: 'b' }, { h: 'Result', w: 16, k: 'c' }, { h: 'Working note', w: 44 }], steps, { hf, tab: '7F7F7F', logo, freezeCol: 0, empty: 'No checklist steps.' });
 
-    /* ---- Guide ---- */
-    const G = Page('Guide', { hf, tab: '7F7F7F' }); G.head(('Internal audit  |  ' + cname).toUpperCase(), 'Guide', logo);
-    G.h2('Ratings'); G.table([{ h: 'Rating', span: 2, k: 'r' }, { h: 'What it means', span: 7 }, { h: 'Please act', span: 3 }], ['H', 'M', 'L'].map(k => [k, RDEF[k][0], RDEF[k][1]]));
-    G.h2('Status'); G.table([{ h: 'Status', span: 2, k: 'b' }, { h: 'When to use it', span: 10 }], [['Open', 'Not started.'], ['In progress', 'Action agreed and under way.'], ['Implemented', 'Done; waiting for us to confirm.'], ['Not accepted', 'Management does not agree. Please say why in the response column.'], ['Closed', 'We have confirmed the fix.']]);
-    G.h2('Limits of our work'); G.para('Our work was done on a test basis and relied on information provided by management. It was not designed to find every weakness or every error, and it is not an audit of the financial statements. This workbook is for ' + cname + ' only and should not be shared with others without our written consent.');
+    /* ---------- Read me ---------- */
+    const G = Page('Read me', { hf, tab: '7F7F7F' }); G.head(KICK, 'Read me', logo);
+    G.h2('About this workbook');
+    G.para('This workbook gives ' + cname + ' the results of the internal audit of ' + area + (periods ? ' for ' + periods : '') + ', and a place to record management\'s response. It is a working file: please complete it, do not just read it.');
+    G.h2('How to use it');
+    G.bullets(['Open the Register. For each observation choose Agree, Partly agree or Disagree, write the action, name the owner, set a target date and keep the status up to date.', 'The Dashboard counts and charts update by themselves. Days overdue appears once a target date has passed and the action is still open.', 'To add an observation of your own, use the next empty cream row. Keep the Area name the same as in the table on the Dashboard so it is counted.', 'Please return the completed file by the date agreed with us. We will confirm closed items before the next review.']);
+    G.h2('Colours');
+    G.table([{ h: 'You will see', span: 3, k: 'b' }, { h: 'It means', span: 9 }], [[{ v: 'Cream cell', st: { ...ST.td('left', { b: true }), ...INP } }, 'Please complete this cell.'], [{ v: 'Red date or number', st: { ...ST.td('left', { b: true }), font: { b: true, sz: 10, c: RED[1] }, fill: RED[0] } }, 'The target date has passed and the action is not closed.'], [{ v: 'Green status', st: { ...ST.td('left', { b: true }), font: { b: true, sz: 10, c: GREEN[1] }, fill: GREEN[0] } }, 'Implemented or closed.'], [{ v: 'Amber status', st: { ...ST.td('left', { b: true }), font: { b: true, sz: 10, c: AMB[1] }, fill: AMB[0] } }, 'Action in progress.'], ['Grey text on a row', 'The item is closed.']]);
+    G.h2('Ratings');
+    G.table([{ h: 'Rating', span: 2, k: 'r' }, { h: 'What it means', span: 7 }, { h: 'Please act', span: 3 }], ['H', 'M', 'L'].map(k => [k, RDEF[k][0], RDEF[k][1]]));
+    G.h2('Status');
+    G.table([{ h: 'Status', span: 2, k: 'b' }, { h: 'When to use it', span: 10 }], [['Open', 'Not started.'], ['In progress', 'Action agreed and under way.'], ['Implemented', 'Done, waiting for us to confirm.'], ['Not accepted', 'Management does not agree. Please say why in the Action agreed column.'], ['Closed', 'We have confirmed the fix.']]);
+    G.h2('Limits of our work');
+    G.para('Our work was done on a test basis and relied on information provided by management. It was not designed to find every weakness or every error, and it is not an audit of the financial statements. This workbook is for ' + cname + ' only and should not be shared with others without our written consent.');
+    const prepBy = audits.map(a => whoN(a.prepBy)).filter(Boolean)[0] || '', revBy = audits.map(a => whoN(a.revBy)).filter(Boolean)[0] || '';
+    G.h2('Document control and sign-off');
+    G.kv([['Version', final ? '1.0 (final)' : '0.1 (draft for discussion)'], ['Issued', fmtD(date) + ' by ' + firmName()], ['Prepared by', prepBy || '—'], ['Reviewed by', revBy || '—'], ['Accepted for ' + cname, { v: '' , st: { ...ST.val(), ...INP } }.v || '', { st: { ...ST.val(), ...INP } }], ['Name, designation and date', '', { st: { ...ST.val(), ...INP } }]], 3);
     const gs = G.out();
 
-    return { sheets: [dash, reg, work, chk, gs], props: { title: 'Internal audit – client copy – ' + cname, subject: area, author: firmName(), company: firmName(), keywords: 'internal audit; ' + periods, category: status } };
+    return { sheets: [S, reg, work, chk, gs], props: { title: 'Internal audit – client copy – ' + cname, subject: area, author: firmName(), company: firmName(), keywords: 'internal audit; ' + periods, category: status } };
   }
 
   window.buildClient = buildClient;
