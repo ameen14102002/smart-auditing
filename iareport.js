@@ -14,19 +14,19 @@
    headings, hairline rules, totals ruled like accounts (single over, double under, live SUM formulas), A4 with print titles,
    "Strictly private and confidential" header and page x of y footer; nothing loud. Writer: xlpro.js (IAX). */
 (function () {
-  const C = { ink: '262626', sub: '595959', mute: '808080', navy: '1F3864', blue: '2F5597', sky: 'BDD7EE', hair: 'D9D9D9', head: '1F3864', label: 'EAF1FB', band: 'DEEAF6', zebra: 'F5F8FC', gold: 'C9A227', white: 'FFFFFF' };
+  const C = { ink: '211F1C', sub: '5B564E', mute: '8A847A', navy: '211F1C', blue: '7A3E2F', sky: 'CFC8BA', hair: 'DAD4C8', head: '211F1C', label: 'F5F1E9', band: 'ECE6D8', zebra: 'FBF9F4', gold: '7A3E2F', white: 'FFFFFF' };
   const IN0 = '[>=10000000]##\\,##\\,##\\,##0;[>=100000]##\\,##\\,##0;##,##0', IN2 = '[>=10000000]##\\,##\\,##\\,##0.00;[>=100000]##\\,##\\,##0.00;##,##0.00', NEG0 = '#,##0;(#,##0)', NEG2 = '#,##0.00;(#,##0.00)', DT = 'dd-mmm-yyyy';
-  const RT = { H: ['High', 'FFC7CE', '9C0006'], M: ['Medium', 'FFEB9C', '9C5700'], L: ['Low', 'C6EFCE', '006100'] };
-  const OPN = { 'Satisfactory': ['C6EFCE', '006100'], 'Needs improvement': ['FFEB9C', '9C5700'], 'Unsatisfactory': ['FFC7CE', '9C0006'] };
+  const RT = { H: ['High', 'F2DDD7', '8E2F20'], M: ['Medium', 'F4E8CC', '7D5A10'], L: ['Low', 'E1EAE0', '3F6247'] };
+  const OPN = { 'Satisfactory': ['E1EAE0', '3F6247'], 'Needs improvement': ['F4E8CC', '7D5A10'], 'Unsatisfactory': ['F2DDD7', '8E2F20'] };
   const ST = {
-    kick: { font: { b: true, sz: 8, c: C.mute } }, h1: { font: { name: 'Calibri Light', sz: 20, c: C.navy }, al: { v: 'bottom' } },
+    kick: { font: { b: true, sz: 8, c: C.mute } }, h1: { font: { name: 'Cambria', sz: 20, c: C.navy }, al: { v: 'bottom' } },
     rule: { border: { b: ['medium', C.navy] } }, ruleT: { border: { b: ['thin', C.hair] } },
     h2: { font: { b: true, sz: 11, c: C.navy }, al: { v: 'bottom' } }, h3: { font: { b: true, sz: 10, c: C.ink }, al: { v: 'bottom' } },
     p: { font: { sz: 10, c: C.ink }, al: { v: 'top', wrap: true } }, note: { font: { i: true, sz: 9, c: C.sub }, al: { v: 'top', wrap: true } },
-    th: h => ({ font: { b: true, sz: 9, c: C.white }, fill: C.navy, border: { t: ['thin', C.navy], b: ['thin', C.navy], l: ['thin', '3A5A8C'], r: ['thin', '3A5A8C'] }, al: { h: h || 'left', v: 'center', wrap: true, indent: h === 'center' ? 0 : 1 } }),
+    th: h => ({ font: { b: true, sz: 9, c: C.ink }, fill: C.label, border: { t: ['thin', C.ink], b: ['medium', C.ink] }, al: { h: h || 'left', v: 'center', wrap: true, indent: h === 'center' ? 0 : 1 } }),
     td: (h, x = {}) => ({ font: { sz: 10, c: C.ink, b: !!x.b }, fill: x.z ? C.zebra : undefined, border: { b: ['thin', C.hair] }, num: x.num, al: { h: h || 'left', v: 'top', wrap: h !== 'right', indent: h === 'center' ? 0 : 1 } }),
-    tot: (h, num) => ({ font: { b: true, sz: 10, c: C.navy }, fill: C.band, border: { t: ['thin', C.navy], b: ['double', C.navy] }, num, al: { h: h || 'left', v: 'center', indent: 1 } }),
-    lab: { font: { b: true, sz: 9, c: C.navy }, fill: C.label, border: { b: ['thin', C.white] }, al: { v: 'top', wrap: true, indent: 1 } },
+    tot: (h, num) => ({ font: { b: true, sz: 10, c: C.ink }, border: { t: ['thin', C.ink], b: ['double', C.ink] }, num, al: { h: h || 'left', v: 'center', indent: 1 } }),
+    lab: { font: { b: true, sz: 9, c: C.sub }, border: { b: ['thin', C.hair] }, al: { v: 'top', wrap: true, indent: 1 } },
     val: x => ({ font: { sz: 10, c: C.ink, b: !!(x && x.b) }, border: { b: ['thin', C.hair] }, num: x && x.num, al: { v: 'top', wrap: true, indent: 1, h: x && x.h } }),
     pill: (k, sz) => { const r = RT[k]; return r ? { font: { b: true, sz: sz || 9, c: r[2] }, fill: r[1], al: { h: 'center', v: 'center' } } : { font: { sz: 9, c: C.sub }, fill: C.label, al: { h: 'center', v: 'center' } }; },
     op: (o, sz) => { const r = OPN[o] || [C.label, C.sub]; return { font: { b: true, sz: sz || 11, c: r[1] }, fill: r[0], al: { h: 'center', v: 'center', wrap: true } }; },
@@ -53,15 +53,15 @@
       S, W, last, get r() { return r; }, set r(v) { r = v; },
       gap(n = 1, h = 8) { for (let i = 0; i < n; i++) { S.height(r, h); r++; } return P; },
       head(kicker, title, logo) {
-        S.height(1, 10); r = 2;
-        for (let c = 2; c <= last; c++) { S.style(2, c, { fill: C.navy }); S.style(3, c, { fill: C.navy }); }
-        S.merge(r, 2, r, last - 3, kicker, { font: { b: true, sz: 8, c: C.sky }, fill: C.navy, al: { v: 'bottom', indent: 1 } }); S.height(r, 18); r++;
-        S.merge(r, 2, r, last - 3, title, { font: { name: 'Calibri Light', sz: 20, c: C.white }, fill: C.navy, al: { v: 'center', indent: 1 } }); S.height(r, 34); r++;
-        for (let c = 2; c <= last; c++) S.style(r, c, { fill: C.gold }); S.height(r, 4); r++;
-        if (logo) { const h = 34, w = Math.round(logo.w * h / logo.h), x = W.slice(0, last).reduce((t, x) => t + Math.trunc(x * 7 + 5), 0) - Math.min(w, 150) - 2; S.images.push({ png: logo.png, x: x - 6, y: 19, w: Math.min(w, 150), h: Math.round(Math.min(w, 150) * logo.h / logo.w), alt: 'Client logo' }); }
+        S.height(1, 8); r = 2;
+        if (logo) { const h = 40, w = Math.min(150, Math.round(logo.w * h / logo.h)), hh = Math.round(w * logo.h / logo.w); S.images.push({ png: logo.png, x: 14, y: 12, w, h: hh, alt: 'Client logo' }); S.height(r, Math.max(46, hh + 8)); } else S.height(r, 6);
+        r++;
+        S.merge(r, 2, r, last, kicker, { font: { b: true, sz: 8, c: C.mute }, al: { v: 'bottom' } }); S.height(r, 18); r++;
+        S.merge(r, 2, r, last, title, { font: { name: 'Cambria', sz: 20, c: C.ink }, al: { v: 'center' } }); S.height(r, 34); r++;
+        for (let c = 2; c <= last; c++) S.style(r, c, { border: { b: ['medium', C.gold] } }); S.height(r, 6); r++;
         r++; return P;
       },
-      h2(t) { S.height(r, 8); r++; S.set(r, 1, '', { fill: C.blue }); S.merge(r, 2, r, last, t, { font: { b: true, sz: 11, c: C.navy }, fill: C.band, al: { v: 'center', indent: 1 } }); S.height(r, 22); r++; S.height(r, 6); r++; return P; },
+      h2(t) { S.height(r, 10); r++; S.merge(r, 2, r, last, t, { font: { name: 'Cambria', b: true, sz: 12, c: C.ink }, border: { b: ['thin', C.ink] }, al: { v: 'bottom' } }); S.height(r, 22); r++; S.height(r, 6); r++; return P; },
       h3(t) { S.merge(r, 2, r, last, t, ST.h3); S.height(r, 18); r++; return P; },
       para(t, st = ST.p, c1 = 2) { if (!t) return P; const n = lines(t, spanW(c1, last), st.font.sz, st.font.b); S.merge(r, c1, r, last, t, st); S.height(r, Math.max(15, n * lh(st.font.sz) + 3)); r++; return P; },
       bullets(L) { for (const t of L) { S.set(r, 2, '–', { font: { sz: 10, c: C.sub }, al: { h: 'right', v: 'top' } }); P.para(t, ST.p, 3); } return P; },
@@ -102,10 +102,15 @@
   }
 
   /* ---------- a data sheet (real columns, filter, frozen head, print titles), landscape ---------- */
+  let curLogo = null;
   function DataSheet(name, title, kicker, cols, rows, o = {}) {
+    if (!o.logo) o = { ...o, logo: curLogo };
     const W = [2, ...cols.map(k => k.w), 2], S = IAX.sheet(name, W, { portrait: false, hf: o.hf, freeze: { row: 6, col: o.freezeCol || 0 }, titles: '$6:$6', zoom: 100, tab: o.tab });
-    S.height(1, 10); for (let c = 2; c <= cols.length + 1; c++) { S.style(2, c, { fill: C.navy }); S.style(3, c, { fill: C.navy }); S.style(4, c, { fill: C.gold }); }
-    S.set(2, 2, kicker, { font: { b: true, sz: 8, c: C.sky }, fill: C.navy, al: { v: 'bottom', indent: 1 } }); S.height(2, 18); S.set(3, 2, title, { font: { name: 'Calibri Light', sz: 20, c: C.white }, fill: C.navy, al: { v: 'center', indent: 1 } }); S.height(3, 34); S.height(4, 4);
+    S.height(1, 6); const dl = o.logo || null;
+    if (dl) { const h = 30, w = Math.min(120, Math.round(dl.w * h / dl.h)), hh = Math.round(w * dl.h / dl.w); S.images.push({ png: dl.png, x: 10, y: 6, w, h: hh, alt: 'Client logo' }); }
+    S.set(2, 2, kicker, { font: { b: true, sz: 8, c: C.mute }, al: { v: 'bottom' } }); S.height(2, dl ? 40 : 16);
+    S.set(3, 2, title, { font: { name: 'Cambria', sz: 18, c: C.ink }, al: { v: 'center' } }); S.height(3, 30);
+    for (let c = 2; c <= cols.length + 1; c++) S.style(4, c, { border: { b: ['medium', C.gold] } }); S.height(4, 5);
     if (o.sub) S.set(5, 2, o.sub, { font: { i: true, sz: 9, c: C.sub }, al: { v: 'center' } }); S.height(5, 18);
     const al = k => /^n/.test(k.k) ? 'right' : /^[cdr]$/.test(k.k) ? 'center' : 'left';
     cols.forEach((k, i) => S.set(6, i + 2, k.h, ST.th(al(k)))); S.height(6, Math.max(22, Math.max(...cols.map(k => lines(k.h, k.w, 9, true))) * lh(9) + 6));
@@ -163,7 +168,7 @@
     const snm = p => (SNX[p.k] || shortName(p.k, p.a, false)).slice(0, 24);
     const D = collect(audits, opt), { cl, procs, op, IA, DA, final } = D; audits = D.audits;
     const c0 = cl[0] || {}, cname = cl.map(c => c.name).join(', '), periods = [...new Set(audits.map(a => a.period).filter(Boolean))].join(', '), area = audits.map(a => a.title).join('; ');
-    const status = final ? 'Final report' : 'Draft for discussion', ver = final ? '1.0' : '0.1 (draft)', date = today(), logo = cl.length === 1 ? (typeof clogoPng === 'function' ? clogoPng(cl[0]) : null) : null;
+    const status = final ? 'Final report' : 'Draft for discussion', ver = final ? '1.0' : '0.1 (draft)', date = today(), logo = cl.length === 1 ? (typeof clogoPng === 'function' ? clogoPng(cl[0]) : null) : null; curLogo = logo;
     const hf = { l: 'Strictly private and confidential', r: cname + '  |  Internal audit report', fl: firmName() + '  |  ' + area.slice(0, 60), fr: status + '  |  ' + fmtD(date) };
     const kick = ('Internal audit report  |  ' + cname).toUpperCase();
     const sheets = [], N = { contents: 'Contents', exec: '1 Executive summary', scope: '2 Scope and approach', obs: '3 Detailed observations', plan: '4 Action plan', annA: 'A Rating definitions', annB: 'B Documents', annC: 'C Evidence', annD: 'D Glossary', annE: 'E SIA conformance', annF: 'F Tools and data' };
@@ -174,20 +179,19 @@
 
     /* ===== Cover ===== */
     {
-      const P = Page('Cover', { hf: { ...hf }, firstPlain: true, tab: '1F3864' }), S = P.S;
-      for (let r = 2; r <= 15; r++) for (let c = 2; c <= 13; c++) S.style(r, c, { fill: C.navy });
-      for (let c = 2; c <= 13; c++) S.style(16, c, { fill: C.gold }); S.height(16, 6);
-      S.height(1, 10); S.height(2, 12);
-      S.merge(3, 2, 3, 9, 'STRICTLY PRIVATE AND CONFIDENTIAL', { font: { b: true, sz: 8, c: C.sky }, fill: C.navy, al: { indent: 1 } }); S.height(3, 16);
-      for (const r of [4, 5, 6, 7]) S.height(r, 18);
-      if (logo) { const h0 = 64, w = Math.min(160, logo.w * h0 / logo.h), h = w * logo.h / logo.w; S.images.push({ png: logo.png, x: 700 - w, y: 34, w, h, alt: 'Client logo' }); }
-      S.merge(8, 2, 8, 12, 'INTERNAL AUDIT REPORT', { font: { b: true, sz: 11, c: C.gold }, fill: C.navy, al: { indent: 1, v: 'bottom' } }); S.height(8, 22);
-      S.merge(9, 2, 9, 13, cname, { font: { name: 'Calibri Light', sz: 30, c: C.white }, fill: C.navy, al: { v: 'center', wrap: true, indent: 1 } }); S.height(9, cname.length > 34 ? 84 : 48);
-      S.merge(10, 2, 10, 13, area, { font: { name: 'Calibri Light', sz: 15, c: C.sky }, fill: C.navy, al: { v: 'top', wrap: true, indent: 1 } }); S.height(10, area.length > 60 ? 44 : 26);
-      S.merge(11, 2, 11, 13, 'Period under review: ' + (periods || '—'), { font: { sz: 11, c: C.white }, fill: C.navy, al: { indent: 1 } }); S.height(11, 20);
-      S.height(12, 14);
-      S.merge(13, 2, 13, 5, status.toUpperCase(), { font: { b: true, sz: 9, c: C.navy }, fill: final ? 'C6EFCE' : 'FFEB9C', al: { h: 'center' } }); S.height(13, 20);
-      S.merge(13, 6, 13, 13, 'Issued ' + fmtD(date) + '  ·  ' + firmName(), { font: { sz: 9, c: C.sky }, fill: C.navy, al: { indent: 1 } });
+      const P = Page('Cover', { hf: { ...hf }, firstPlain: true, tab: '7A3E2F' }), S = P.S;
+      S.height(1, 10); S.height(2, 8);
+      S.merge(3, 2, 3, 13, 'Strictly private and confidential', { font: { b: true, sz: 8, c: C.mute }, al: { h: 'right' } }); S.height(3, 16);
+      if (logo) { const h0 = 80, w = Math.min(200, Math.round(logo.w * h0 / logo.h)), h = Math.round(w * logo.h / logo.w); S.images.push({ png: logo.png, x: 14, y: 26, w, h, alt: 'Client logo' }); S.height(4, Math.max(20, h - 10)); S.height(5, 24); } else { S.height(4, 6); S.height(5, 6); }
+      S.height(6, 14);
+      S.merge(7, 2, 7, 13, 'Internal audit report', { font: { b: true, sz: 10, c: C.gold }, al: { v: 'bottom' } }); S.height(7, 22);
+      S.merge(8, 2, 8, 13, cname, { font: { name: 'Cambria', sz: 28, c: C.ink }, al: { v: 'center', wrap: true } }); S.height(8, cname.length > 34 ? 78 : 44);
+      for (let c = 2; c <= 13; c++) S.style(9, c, { border: { b: ['medium', C.gold] } }); S.height(9, 6);
+      S.merge(10, 2, 10, 13, area, { font: { name: 'Cambria', sz: 14, c: C.sub }, al: { v: 'center', wrap: true } }); S.height(10, area.length > 60 ? 44 : 26);
+      S.merge(11, 2, 11, 13, 'Period under review: ' + (periods || '—'), { font: { sz: 11, c: C.ink } }); S.height(11, 20);
+      S.height(12, 10);
+      S.merge(13, 2, 13, 4, status, { font: { b: true, sz: 10, c: final ? '3F6247' : '7D5A10' }, fill: final ? 'E1EAE0' : 'F4E8CC', border: { t: ['thin', final ? '3F6247' : '7D5A10'], b: ['thin', final ? '3F6247' : '7D5A10'], l: ['thin', final ? '3F6247' : '7D5A10'], r: ['thin', final ? '3F6247' : '7D5A10'] }, al: { h: 'center' } }); S.height(13, 22);
+      S.merge(13, 6, 13, 13, 'Issued ' + fmtD(date) + ' by ' + firmName(), { font: { sz: 9, c: C.sub }, al: { v: 'center' } });
       S.height(14, 14); S.height(15, 10);
       P.r = 18; P.h3('Document control');
       P.kv([['Report status', status, { b: true }], ['Version', ver], ['Date of issue', fmtD(date)], ['Prepared by (SIA 250)', prepBy ? prepBy + (prepAt ? ', ' + fD(prepAt) : '') : 'To be signed'], ['Reviewed by (SIA 260)', revBy ? revBy + (revAt ? ', ' + fD(revAt) : '') : 'To be reviewed'], ['Engagement', audits.map(a => a.title + (a.period ? ' (' + a.period + ')' : '')).join('; ')]], 3);
@@ -195,12 +199,12 @@
       P.kv([['For action', c0.owner || 'Process owners of the areas reviewed'], ['For information', c0.distribution || 'Managing Director / Chief Executive Officer; Chief Financial Officer; Audit Committee']], 3);
       P.gap(2, 14);
       P.para('This report has been prepared solely for the management and those charged with governance of ' + cname + ' in connection with the internal audit described in it, in accordance with the Standards on Internal Audit issued by the Institute of Chartered Accountants of India (compendium of February 2026). It should not be shared with any other party, or used for any other purpose, without our written consent.', ST.note);
-      P.gap(1, 10); for (let c = 2; c <= 13; c++) S.style(P.r, c, { fill: C.navy }); S.merge(P.r, 2, P.r, 13, firmName(), { font: { b: true, sz: 10, c: C.white }, fill: C.navy, al: { indent: 1 } }); S.height(P.r, 22);
+      P.gap(1, 10); for (let c = 2; c <= 13; c++) S.style(P.r, c, { border: { t: ['thin', C.ink] } }); S.merge(P.r, 2, P.r, 13, firmName(), { font: { b: true, sz: 10, c: C.sub }, al: { v: 'center' } }); S.height(P.r, 22);
       S.opt.hf.first = ''; sheets.push(S);
     }
 
     /* ===== 1 Executive summary ===== */
-    const exec = Page(N.exec, { hf, tab: '1F3864' }); exec.head(kick, '1.  Executive summary', logo);
+    const exec = Page(N.exec, { hf, tab: '7A3E2F' }); exec.head(kick, '1.  Executive summary', logo);
     {
       const P = exec, biz = typeof bizOf === 'function' ? bizOf(c0) : null;
       P.h2('1.1  Background');
@@ -208,7 +212,7 @@
       P.para(bg);
       P.h2('1.2  Overall assessment');
       { const S = P.S, r = P.r; S.merge(r, 2, r + 1, 4, op, ST.op(op, 12)); S.merge(r, 5, r + 1, 13, OPDEF[op] || '', { ...ST.p, al: { v: 'center', wrap: true, indent: 1 } }); S.height(r, 22); S.height(r + 1, 22); P.r = r + 2; P.gap(1, 8); }
-      { const S = P.S, r = P.r, T = [['High', cnt('H'), 'C00000', 'FFFFFF'], ['Medium', cnt('M'), 'FFC000', '3F3F3F'], ['Low', cnt('L'), '70AD47', 'FFFFFF'], ['Total observations', all.length, C.navy, 'FFFFFF']];
+      { const S = P.S, r = P.r, T = [['High', cnt('H'), 'B5483A', 'FFFFFF'], ['Medium', cnt('M'), 'C58A1B', 'FFFFFF'], ['Low', cnt('L'), '4E7A5A', 'FFFFFF'], ['Total observations', all.length, C.navy, 'FFFFFF']];
         T.forEach(([l, n, f, c], i) => { const c1 = 2 + i * 3; S.merge(r, c1, r, c1 + 2, n, { font: { b: true, sz: 22, c }, fill: f, al: { h: 'center', v: 'bottom' } }); S.merge(r + 1, c1, r + 1, c1 + 2, l, { font: { b: true, sz: 9, c }, fill: f, al: { h: 'center', v: 'top' } }); });
         S.height(r, 34); S.height(r + 1, 20); P.r = r + 2; P.gap(1, 10); }
       const money = all.reduce((t, x) => t + (x.amt || 0), 0);
@@ -231,7 +235,7 @@
     }
 
     /* ===== 2 Scope and approach ===== */
-    const scope = Page(N.scope, { hf, tab: '2F5597' }); scope.head(kick, '2.  Scope and approach', logo);
+    const scope = Page(N.scope, { hf, tab: '4A5A6A' }); scope.head(kick, '2.  Scope and approach', logo);
     {
       const P = scope;
       P.h2('2.1  Objectives');
@@ -249,14 +253,14 @@
     }
 
     /* ===== 3 Detailed observations ===== */
-    const obsP = Page(N.obs, { hf, tab: 'C00000' }); obsP.head(kick, '3.  Detailed observations', logo);
+    const obsP = Page(N.obs, { hf, tab: 'B5483A' }); obsP.head(kick, '3.  Detailed observations', logo);
     {
       const P = obsP, S = P.S;
       P.para('Observations are presented in order of rating. Ratings are defined in Annexure A. References IA- are observations raised during the audit; references DA- are exceptions identified from our analysis of the entity\'s data, for management\'s response.', ST.note);
       if (!all.length) P.para('No reportable observations arose from the procedures performed.');
       for (const x of all) {
         P.gap(1, 10);
-        const dark = { H: 'C00000', M: 'BF8F00', L: '548235' }[x.r] || C.navy, light = RT[x.r]?.[1] || C.band, r = P.r;
+        const dark = { H: 'B5483A', M: 'C58A1B', L: '4E7A5A' }[x.r] || C.navy, light = RT[x.r]?.[1] || C.band, r = P.r;
         S.merge(r, 2, r, 3, x.ref, { font: { b: true, sz: 11, c: C.white }, fill: dark, al: { h: 'center', v: 'center' } });
         S.merge(r, 4, r, 11, x.t, { font: { b: true, sz: 11, c: C.ink }, fill: light, al: { v: 'center', wrap: true, indent: 1 } });
         S.merge(r, 12, r, 13, (RT[x.r]?.[0] || '—').toUpperCase(), { font: { b: true, sz: 9, c: C.white }, fill: dark, al: { h: 'center', v: 'center' } });
@@ -268,12 +272,12 @@
     /* ===== 4 Management action plan ===== */
     const plan = DataSheet(N.plan, '4.  Management action plan', kick,
       [{ h: 'Ref.', w: 8, k: 'c' }, { h: 'Area', w: 20 }, { h: 'Observation', w: 34, k: 'b' }, { h: 'Rating', w: 10, k: 'r' }, { h: 'Recommendation', w: 38 }, { h: 'Management response / agreed action', w: 34 }, { h: 'Responsibility', w: 16 }, { h: 'Target date', w: 12, k: 'd' }, { h: 'Status', w: 12, k: 'c' }, { h: 'Impact (₹)', w: 13, k: 'n', sum: 1 }],
-      all.map(x => [x.ref, x.area, x.t, x.r, x.rec || '', x.resp || '', x.owner || '', x.due || '', x.st, x.amt || '']), { hf, tab: 'BF8F00', sub: 'Track each action to closure. Status is a drop-down list; details of each observation are in section 3.', total: 'Total', list: { col: 'Status', values: STATUS }, empty: 'No actions arise from this review.', freezeCol: 1 });
+      all.map(x => [x.ref, x.area, x.t, x.r, x.rec || '', x.resp || '', x.owner || '', x.due || '', x.st, x.amt || '']), { hf, tab: 'C58A1B', sub: 'Track each action to closure. Status is a drop-down list; details of each observation are in section 3.', total: 'Total', list: { col: 'Status', values: STATUS }, empty: 'No actions arise from this review.', freezeCol: 1 });
 
     /* ===== 5 Working papers ===== */
     const wpAll = [];
     for (const p of procs) {
-      const nm = p.wp + ' ' + snm(p), P = Page(nm, { hf, tab: { ok: '548235', warn: 'BF8F00', bad: 'C00000', none: 'A6A6A6' }[p.tone] }), { f, a, c } = p;
+      const nm = p.wp + ' ' + snm(p), P = Page(nm, { hf, tab: { ok: '4E7A5A', warn: 'C58A1B', bad: 'B5483A', none: 'A6A6A6' }[p.tone] }), { f, a, c } = p;
       P.head(kick, '5.' + p.wp.slice(2) + '  ' + f.name, cl.length === 1 ? logo : (typeof clogoPng === 'function' ? clogoPng(c) : null));
       const conc = f.conc || {};
       P.kv([['Client', c.name], ['Period', a.period || '—'], ['Working paper', p.wp + (f.ref ? '  ·  ' + f.ref : '')], ['Prepared by', a.prepBy ? whoN(a.prepBy) + (a.prepAt ? ', ' + fD(a.prepAt) : '') : '—'], ['Reviewed by', a.revBy ? whoN(a.revBy) + (a.revAt ? ', ' + fD(a.revAt) : '') : '—']], 3);
@@ -338,7 +342,7 @@
     annD.table([{ h: 'Term', span: 3, k: 'b' }, { h: 'Meaning', span: 9 }], (typeof GLOSS !== 'undefined' ? GLOSS : []).map(([a, b]) => [a, b]));
 
     /* ===== Contents (after the names are known) ===== */
-    const con = Page(N.contents, { hf, tab: '1F3864' }); con.head(kick, 'Contents', logo);
+    const con = Page(N.contents, { hf, tab: '7A3E2F' }); con.head(kick, 'Contents', logo);
     {
       const rows = [['', 'Cover and document control', 'Cover'], ['1', 'Executive summary', N.exec], ['2', 'Scope and approach', N.scope], ['3', 'Detailed observations', N.obs], ['4', 'Management action plan', N.plan], ...wpAll.filter(s => /^WP\d+ /.test(s.name)).map(s => ['5.' + s.name.match(/^WP(\d+)/)[1], 'Working paper: ' + s.name.replace(/^WP\d+ /, ''), s.name]), ['A', 'Rating definitions', N.annA], ['B', 'Documents and data sources', N.annB], ['C', 'Evidence index', N.annC], ['D', 'Glossary', N.annD], ...(annE ? [['E', 'Conformance with the Standards on Internal Audit', N.annE], ['F', 'Tools and data relied on (SIA 240)', N.annF]] : [])];
       con.table([{ h: 'Section', span: 2, k: 'c' }, { h: 'Title', span: 7, k: 'b' }, { h: 'Sheet', span: 3 }], rows.map(x => Object.assign(x, { links: [null, L(x[2]), L(x[2])] })));

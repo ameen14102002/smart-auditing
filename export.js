@@ -156,14 +156,18 @@ const _auditReportSheetsX=auditReportSheets;auditReportSheets=function(audits,ti
   return L};
 const _xlsxSaveX=xlsxSave;xlsxSave=async function(sheets,name){
   if(!window.SA_XLSX)return _xlsxSaveX(sheets.filter(s=>s[1]),name);
+  const ia=sheets&&sheets.__ia;
   sheets=sheets.filter(s=>s&&((s[1]&&s[1].length)||s[2]?.styled));if(!sheets.length)return toast('Nothing to export yet.');
-  const used=new Set(),B=sheets.map(([n,rows,o])=>{const sh=o?.styled||styleSheet(n,rows,name);sh.name=sheetName(sh.name||n,used);return sh});
-  /* IAX sheets (the house-template report from iareport.js) carry cells+set, not rows.
-     The __ia marker that buildReport sets on its array is stripped by the .map() in
-     report-xlsx.js, so SA_XLSX.book would fall back to the xlsxsa writer and crash on
-     sh.rows.map. Detect the sheet shape and route to IAX.book, the only writer that
-     understands that format. */
-  const isIAX=B.length&&B.every(sh=>sh.cells&&typeof sh.set==='function');
-  const u=isIAX?IAX.book(B,sheets.__ia||{}):SA_XLSX.book(B),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=fileSafe(name)+'.xlsx';document.body.appendChild(a);a.click();a.remove();toast('Excel saved: '+fileSafe(name))};
+  try{
+    const used=new Set();let B=sheets.map(([n,rows,o])=>{const sh=o?.styled||styleSheet(n,rows,name);sh.name=sheetName(sh.name||n,used);return sh});
+    /* the report workbook (iareport.js) has sheets with cells+set; the older tables have rows. One file uses one writer. */
+    const isI=sh=>sh.cells&&typeof sh.set==='function';
+    const anyI=B.some(isI);if(anyI)B=B.filter(isI);
+    const u=anyI?IAX.book(B,ia||{}):SA_XLSX.book(B),a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([u],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    /* a short, plain file name: long names fail to save on Windows */
+    const fn=fileSafe(name).replace(/\s+/g,' ').slice(0,90).trim();
+    a.download=fn+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000);toast('Excel saved: '+fn)
+  }catch(e){console.error(e);toast('The Excel report could not be built: '+(e&&e.message||e))}};
 /* the audit's own Excel is the audit report of that audit, with every procedure's working */
 ACT.xAudit=async()=>{const a=A(),c=C();toast('Preparing the audit report in Excel…');await xlsxSave(auditReportSheets([a],a.title),'Smart Auditing - Internal audit report - '+c.name+' - '+a.title+(a.period?' - '+a.period:''))};

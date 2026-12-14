@@ -73,7 +73,7 @@ const GLOSS=[['Bill-wise (Tally)','Tally can keep each customer\'s and supplier\
   ['Observation','A finding the auditor reports to management, with what was found, what should be, why it matters and what to do.'],['Evidence','The files the auditor relied on: books, returns, statements, confirmations.']];
 
 /* the report is what every audit Excel gives */
-auditReportSheets=function(audits,title){return buildReport(audits).map(sh=>[sh.name,null,{styled:sh}])};
+auditReportSheets=function(audits,title){const R=buildReport(audits),L=R.map(sh=>[sh.name,null,{styled:sh}]);L.__ia=R.__ia;return L};
 ACT.xProc=async t=>{const a=A(),c=C(),k=t.dataset.v;toast('Preparing Excel…');await xlsxSave(buildReport([a],{only:k}).map(sh=>[sh.name,null,{styled:sh}]),(PR[k]?.n||k)+' - '+c.name+' - '+(a.period||a.title))};
 /* observations and evidence remember the procedure they came from */
 const _newObsR=newObs;newObs=function(pre={}){if(pre.proc==null&&ui.view==='audit'){if(ui.atab==='proc')pre={...pre,proc:PK.includes(ui.ptab)?ui.ptab:programmeOf(A())[0]};else if(ui.atab==='checklist')pre={...pre,proc:'chk'}}return _newObsR(pre)};
