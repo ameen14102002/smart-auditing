@@ -365,18 +365,20 @@
     const hf = { l: cname, r: 'Internal Audit Report' + (periods ? ' - ' + periods : ''), fl: firmName(), fc: '', fr: status + '  ' + fmtD(date) };
     const all = [...IA, ...DA], n = all.length, T = n + 20, R1 = 6, RL = R1 + T - 1, SZ = 11;
     const RTX = { H: 'High', M: 'Medium', L: 'Low' }, RC = { H: 'C00000', M: 'C55A11', L: '548235' };
-    const BLK = '000000', GRID = '808080', HEAD = 'D9D9D9';
+    const BLK = '000000', GRID = '808080', HEAD = 'D9E1F2', HB = '4472C4';
+    const RF = { H: 'FFC7CE', M: 'FFEB9C', L: 'C6EFCE' }, RT2 = { H: '9C0006', M: '9C5700', L: '006100' };
     const bx = { t: ['thin', GRID], b: ['thin', GRID], l: ['thin', GRID], r: ['thin', GRID] };
-    const th = h => ({ font: { b: true, sz: SZ, c: BLK }, fill: HEAD, border: bx, al: { h: h || 'center', v: 'center', wrap: true } });
-    const td = (h, e = {}) => ({ font: { sz: SZ, c: BLK, ...(e.font || {}) }, border: bx, al: { h: h || 'left', v: e.v || 'top', wrap: true }, num: e.num });
+    const th = h => ({ font: { b: true, sz: SZ, c: 'FFFFFF' }, fill: HB, border: bx, al: { h: h || 'center', v: 'center', wrap: true } });
+    const td = (h, e = {}) => ({ font: { sz: SZ, c: BLK, ...(e.font || {}) }, border: bx, fill: e.fill, al: { h: h || 'left', v: e.v || 'top', wrap: true }, num: e.num });
     const L = c => IAX.ref(1, c).replace(/\d+/, '');
     const OPENx = st => `${st},"<>Closed",${st},"<>Implemented"`;
     const mk = (name, W, o = {}) => IAX.sheet(name, W, { portrait: o.portrait !== false, hf, zoom: 100, grid: true, freeze: o.freeze, titles: o.titles, filter: o.filter, onePage: o.onePage });
     const ht = (txt, w) => Math.max(16, lines(String(txt || ''), w * 0.85, SZ) * lh(SZ) + 4);
     const pxw = W => W.reduce((t, x) => t + Math.trunc(x * 7 + 5), 0);
-    const top = (sh, W, t, s2) => { sh.height(1, logo ? 48 : 8);
-      if (logo) { const h = 40, w = Math.min(150, Math.round(logo.w * h / logo.h)), hh = Math.round(w * logo.h / logo.w); sh.images.push({ png: logo.png, x: 4, y: 4, w, h: hh, alt: 'Client logo' }); }
-      sh.set(2, 1, t, { font: { b: true, sz: 14, c: BLK }, al: { v: 'center' } }); sh.height(2, 24); sh.set(3, 1, s2, { font: { sz: SZ, c: BLK }, al: { v: 'center' } }); sh.height(3, 18); };
+    const top = (sh, W, t, s2) => { sh.height(1, 66);
+      if (logo) { const h = 56, w = Math.min(200, Math.round(logo.w * h / logo.h)), hh = Math.round(w * logo.h / logo.w); sh.images.push({ png: logo.png, x: 4, y: 4, w, h: hh, alt: 'Client logo' }); }
+      else sh.set(1, 1, cname, { font: { b: true, sz: 16, c: '305496' }, al: { v: 'center' } });
+      sh.set(2, 1, t, { font: { b: true, sz: 14, c: '305496' }, al: { v: 'center' } }); sh.height(2, 24); sh.set(3, 1, s2, { font: { sz: SZ, c: BLK }, al: { v: 'center' } }); sh.height(3, 18); };
     const sub = cname + (periods ? '   -   For the period ' + periods : '');
 
     /* ---------- Observations ---------- */
@@ -394,7 +396,7 @@
       if (x) {
         ob.set(r, c.sr, i + 1, td('center', { num: '0' })); ob.set(r, c.area, x.area, td()); ob.set(r, c.obs, x.t + (x.cond ? '\n' + x.cond : ''), td());
         ob.set(r, c.crit, x.crit || '', td()); ob.set(r, c.cause, x.cause || '', td()); ob.set(r, c.eff, x.eff || '', td());
-        ob.set(r, c.risk, RTX[x.r], td('center', { font: { b: true, c: RC[x.r] } })); ob.set(r, c.amt, x.amt || '', td('right', { num: IN0 })); ob.set(r, c.rec, x.rec || '', td());
+        ob.set(r, c.risk, RTX[x.r], td('center', { fill: RF[x.r], font: { b: true, c: RT2[x.r] } })); ob.set(r, c.amt, x.amt || '', td('right', { num: IN0 })); ob.set(r, c.rec, x.rec || '', td());
         ob.set(r, c.reply, x.resp || '', td()); ob.set(r, c.agree, '', td('center')); ob.set(r, c.resp, x.owner || '', td()); ob.set(r, c.due, dv(x.due), td('center', { num: DT }));
         ob.set(r, c.st, x.st || 'Open', td('center')); ob.set(r, c.done, '', td('center', { num: DT })); ob.set(r, c.rem, '', td());
         ob.height(r, Math.min(190, Math.max(...[[x.t + (x.cond ? '\n' + x.cond : ''), 40], [x.area, 20], [x.crit, 30], [x.cause, 26], [x.eff, 30], [x.rec, 36], [x.resp, 36]].map(([t, w]) => ht(t, w)))));
@@ -408,10 +410,10 @@
     const SW = [8, 40, 14, 14, 14, 14, 14, 18], sm = mk('Summary', SW, { portrait: false });
     top(sm, SW, 'Summary of Observations', sub);
     sm.set(4, 1, '', {}); sm.merge(5, 1, 5, 8, 'Overall opinion:  ' + op + '.   ' + (OPDEF[op] || ''), { font: { sz: SZ, c: BLK }, al: { v: 'center', wrap: true } }); sm.height(5, 36);
-    let r = 7; sm.set(r, 1, 'A.  Observations by risk', { font: { b: true, sz: SZ, c: BLK } }); r++;
+    let r = 30; sm.breaks.push(28); sm.set(r, 1, 'A.  Observations by risk', { font: { b: true, sz: SZ, c: BLK } }); r++;
     ['Sr. No.', 'Risk', 'No. of observations', 'Pending', 'Closed', 'Delayed beyond Time line', 'Amount involved (Rs.)'].forEach((h, i) => sm.set(r, i + 1, h, th())); sm.height(r, 36); r++;
     const r0 = r;
-    ['High', 'Medium', 'Low'].forEach((k, i) => { sm.set(r, 1, i + 1, td('center', { num: '0' })); sm.set(r, 2, k, td('left', { font: { b: true, c: RC[k[0]] } }));
+    ['High', 'Medium', 'Low'].forEach((k, i) => { sm.set(r, 1, i + 1, td('center', { num: '0' })); sm.set(r, 2, k, td('left', { fill: RF[k[0]], font: { b: true, c: RT2[k[0]] } }));
       sm.set(r, 3, { f: n ? `COUNTIF(${rg('risk')},"${k}")` : '0' }, td('center', { num: '0' })); sm.set(r, 4, { f: n ? `COUNTIFS(${rg('risk')},"${k}",${OPENx(rg('st'))})` : '0' }, td('center', { num: '0' }));
       sm.set(r, 5, { f: n ? `COUNTIFS(${rg('risk')},"${k}",${rg('st')},"Closed")` : '0' }, td('center', { num: '0' })); sm.set(r, 6, { f: n ? `COUNTIFS(${rg('risk')},"${k}",${rg('due')},"<"&TODAY(),${rg('due')},"<>",${OPENx(rg('st'))})` : '0' }, td('center', { num: '0' }));
       sm.set(r, 7, { f: n ? `SUMIFS(${rg('amt')},${rg('risk')},"${k}")` : '0' }, td('right', { num: IN0 })); r++; });
@@ -425,17 +427,17 @@
       sm.set(r, 6, { f: `SUM(${IAX.ref(r, 3)}:${IAX.ref(r, 5)})` }, td('center', { num: '0', font: { b: true } })); sm.set(r, 7, { f: n ? `SUMIFS(${rg('amt')},${rg('area')},${q})` : '0' }, td('right', { num: IN0 })); sm.height(r, ht(nm, 40)); r++; });
     sm.set(r, 1, '', tot()); sm.set(r, 2, 'Total', tot('left')); for (let k = 3; k <= 7; k++) sm.set(r, k, { f: `SUM(${IAX.ref(a0, k)}:${IAX.ref(r - 1, k)})` }, tot(k === 7 ? 'right' : 'center', k === 7 ? IN0 : '0')); const aT = r; r += 2;
     sm.set(r, 1, 'Check', { font: { b: true, sz: SZ, c: BLK } }); sm.merge(r, 2, r, 4, { f: n ? `IF(AND(${IAX.ref(aT, 6)}=${IAX.ref(rT, 3)},ROUND(${IAX.ref(aT, 7)}-${IAX.ref(rT, 7)},0)=0),"Table A agrees with Table B","Table A and Table B do not agree - please check the Area column")` : '"Table A agrees with Table B"' }, { font: { sz: SZ, c: BLK }, al: { v: 'center' } });
-    r += 2; sm.breaks.push(r - 1); sm.set(r, 1, 'C.  Observations by status', { font: { b: true, sz: SZ, c: BLK } }); r++;
+    r += 2; sm.set(r, 1, 'C.  Observations by status', { font: { b: true, sz: SZ, c: BLK } }); r++;
     ['Sr. No.', 'Status', 'No. of observations', 'Amount involved (Rs.)'].forEach((h, i) => sm.set(r, i + 1, h, th())); sm.height(r, 24); r++;
     const s0 = r; STATUS.forEach((k, i) => { sm.set(r, 1, i + 1, td('center', { num: '0' })); sm.set(r, 2, k, td()); sm.set(r, 3, { f: n ? `COUNTIF(${rg('st')},"${k}")` : '0' }, td('center', { num: '0' })); sm.set(r, 4, { f: n ? `SUMIFS(${rg('amt')},${rg('st')},"${k}")` : '0' }, td('right', { num: IN0 })); r++; });
     const s1 = r - 1; sm.set(r, 1, '', tot()); sm.set(r, 2, 'Total', tot('left')); sm.set(r, 3, { f: `SUM(${IAX.ref(s0, 3)}:${IAX.ref(s1, 3)})` }, tot('center', '0')); sm.set(r, 4, { f: `SUM(${IAX.ref(s0, 4)}:${IAX.ref(s1, 4)})` }, tot('right', IN0)); r += 2;
-    sm.breaks.push(r - 1); sm.set(r, 1, 'D.  Charts (drawn from tables A, B and C above)', { font: { b: true, sz: SZ, c: BLK } }); r++;
-    const cr = r, ab = (cc, a, b) => `'Summary'!$${cc}$${a}:$${cc}$${b}`, CH = { H: 'C00000', M: 'ED7D31', L: '70AD47' };
-    sm.chart({ type: 'pie', title: 'Observations by risk (number)', cats: ab('B', r0, r0 + 2), series: [{ name: 'Observations', ref: ab('C', r0, r0 + 2), points: [CH.H, CH.M, CH.L] }], from: [0, cr - 1], to: [3, cr + 14] });
-    sm.chart({ type: 'bar', stacked: true, title: 'Observations by area and risk (number)', cats: ab('B', a0, aT - 1), series: [['C', 'High', CH.H], ['D', 'Medium', CH.M], ['E', 'Low', CH.L]].map(([cc, nm, col]) => ({ name: nm, ref: ab(cc, a0, aT - 1), color: col })), from: [3, cr - 1], to: [8, cr + 14] });
-    sm.chart({ type: 'col', title: 'Amount involved by risk (Rs.)', cats: ab('B', r0, r0 + 2), series: [{ name: 'Amount (Rs.)', ref: ab('G', r0, r0 + 2), color: '7F7F7F', points: [CH.H, CH.M, CH.L], label: '000000', fmt: IN0 }], legend: false, from: [0, cr + 15], to: [3, cr + 29] });
-    sm.chart({ type: 'pie', title: 'Observations by status (number)', cats: ab('B', s0, s1), series: [{ name: 'Status', ref: ab('C', s0, s1), points: ['7F7F7F', '5B9BD5', '70AD47', 'FFC000', 'A5A5A5', 'ED7D31'].slice(0, STATUS.length) }], from: [3, cr + 15], to: [8, cr + 29] });
-    r = cr + 31; sm.set(r, 1, 'E.  Areas where no exceptions were noted', { font: { b: true, sz: SZ, c: BLK } }); r++;
+    sm.set(7, 1, 'Charts (drawn from tables A, B and C below)', { font: { b: true, sz: 12, c: '305496' } });
+    const cr = 8, ab = (cc, a, b) => `'Summary'!$${cc}$${a}:$${cc}$${b}`, CH = { H: 'C00000', M: 'ED7D31', L: '70AD47' };
+    sm.chart({ type: 'pie', title: 'Observations by risk (number)', cats: ab('B', r0, r0 + 2), series: [{ name: 'Observations', ref: ab('C', r0, r0 + 2), points: [CH.H, CH.M, CH.L] }], from: [0, cr - 1], to: [3, cr + 9] });
+    sm.chart({ type: 'bar', stacked: true, title: 'Observations by area and risk (number)', cats: ab('B', a0, aT - 1), series: [['C', 'High', CH.H], ['D', 'Medium', CH.M], ['E', 'Low', CH.L]].map(([cc, nm, col]) => ({ name: nm, ref: ab(cc, a0, aT - 1), color: col })), from: [3, cr - 1], to: [8, cr + 9] });
+    sm.chart({ type: 'col', title: 'Amount involved by risk (Rs.)', cats: ab('B', r0, r0 + 2), series: [{ name: 'Amount (Rs.)', ref: ab('G', r0, r0 + 2), color: '7F7F7F', points: [CH.H, CH.M, CH.L], label: '000000', fmt: IN0 }], legend: false, from: [0, cr + 10], to: [3, cr + 19] });
+    sm.chart({ type: 'pie', title: 'Observations by status (number)', cats: ab('B', s0, s1), series: [{ name: 'Status', ref: ab('C', s0, s1), points: ['7F7F7F', '5B9BD5', '70AD47', 'FFC000', 'A5A5A5', 'ED7D31'].slice(0, STATUS.length) }], from: [3, cr + 10], to: [8, cr + 19] });
+    r += 2; sm.set(r, 1, 'D.  Areas where no exceptions were noted', { font: { b: true, sz: SZ, c: BLK } }); r++;
     const okp = procs.filter(p => p.tone === 'ok'); if (okp.length) okp.forEach((p, i) => { sm.set(r, 1, i + 1, td('center', { num: '0' })); sm.merge(r, 2, r, 5, p.f.name, td()); r++; }); else { sm.set(r, 2, 'None', { font: { sz: SZ, c: BLK } }); r++; }
     r++; sm.set(r, 1, 'The figures above are calculated from the Observations sheet and change when status, Time line or amounts are updated there.', { font: { i: true, sz: 10, c: BLK } });
 
