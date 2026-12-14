@@ -132,3 +132,8 @@ Related parties (1 Dec 2026): client master "Related parties" (c.rpl, one per li
 from capital / current / drawings / director / partner / proprietor / loan-from / remuneration ledgers; lists other party ledgers that
 carry a seed's full name (strong) or a seed's surname / group-firm name, with sales, purchases, paid, received, other. SIA file check
 "Day Book: related parties" (warn only; DOBS key related-parties: s.188, ss.185/186, AS 18 / Ind AS 24).
+Studio look (14 Dec 2026, owner: "everything each and everything should be rebuilt throughout the website ... you have full rights"): `studio.css`
+is now the default skin (`data-skin="studio"`, set early in index.html; navy.js defaults to it and stays inert). It only re-skins: it overrides the
+styles.css tokens and restyles classes (sign-in hero, glass rail, one large frosted sheet for #main, serif headings, Plus Jakarta Sans text, JetBrains
+Mono figures), with no markup or logic changes. `?skin=navy` brings back the 28 Nov look and `?skin=classic` the original; the choice is remembered.
+`studio.css` must stay in the Pages workflow's `cp` list. `demo.html` is the scroll-animated preview of the same look (all its CSS is under `.pv2`).
