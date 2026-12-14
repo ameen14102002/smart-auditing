@@ -158,6 +158,12 @@ const _xlsxSaveX=xlsxSave;xlsxSave=async function(sheets,name){
   if(!window.SA_XLSX)return _xlsxSaveX(sheets.filter(s=>s[1]),name);
   sheets=sheets.filter(s=>s&&((s[1]&&s[1].length)||s[2]?.styled));if(!sheets.length)return toast('Nothing to export yet.');
   const used=new Set(),B=sheets.map(([n,rows,o])=>{const sh=o?.styled||styleSheet(n,rows,name);sh.name=sheetName(sh.name||n,used);return sh});
-  const u=SA_XLSX.book(B),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=fileSafe(name)+'.xlsx';document.body.appendChild(a);a.click();a.remove();toast('Excel saved: '+fileSafe(name))};
+  /* IAX sheets (the house-template report from iareport.js) carry cells+set, not rows.
+     The __ia marker that buildReport sets on its array is stripped by the .map() in
+     report-xlsx.js, so SA_XLSX.book would fall back to the xlsxsa writer and crash on
+     sh.rows.map. Detect the sheet shape and route to IAX.book, the only writer that
+     understands that format. */
+  const isIAX=B.length&&B.every(sh=>sh.cells&&typeof sh.set==='function');
+  const u=isIAX?IAX.book(B,sheets.__ia||{}):SA_XLSX.book(B),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=fileSafe(name)+'.xlsx';document.body.appendChild(a);a.click();a.remove();toast('Excel saved: '+fileSafe(name))};
 /* the audit's own Excel is the audit report of that audit, with every procedure's working */
 ACT.xAudit=async()=>{const a=A(),c=C();toast('Preparing the audit report in Excel…');await xlsxSave(auditReportSheets([a],a.title),'Smart Auditing - Internal audit report - '+c.name+' - '+a.title+(a.period?' - '+a.period:''))};
