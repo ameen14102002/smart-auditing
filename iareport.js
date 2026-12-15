@@ -365,8 +365,14 @@
     const hf = { l: cname, r: 'Internal Audit Report' + (periods ? ' - ' + periods : ''), fl: firmName(), fc: '', fr: status + '  ' + fmtD(date) };
     const all = [...IA, ...DA], n = all.length, T = n + 20, R1 = 6, RL = R1 + T - 1, SZ = 11;
     const RTX = { H: 'High', M: 'Medium', L: 'Low' }, RC = { H: 'C00000', M: 'C55A11', L: '548235' };
-    const BLK = '000000', GRID = '808080', HEAD = 'D9E1F2', HB = '4472C4';
-    const RF = { H: 'FFC7CE', M: 'FFEB9C', L: 'C6EFCE' }, RT2 = { H: '9C0006', M: '9C5700', L: '006100' };
+    /* three looks of the same workbook; the owner picks one (14 Dec 2026). window.CLIENT_LOOK or opt.look: 'a' | 'b' | 'c' */
+    const LOOKS = {
+      a: { nm: 'Office blue', hb: '4472C4', head: 'D9E1F2', ttl: '305496', tf: 'Calibri', band: null, rf: { H: 'FFC7CE', M: 'FFEB9C', L: 'C6EFCE' }, rt: { H: '9C0006', M: '9C5700', L: '006100' }, ch: { H: 'C00000', M: 'ED7D31', L: '70AD47' }, st: ['7F7F7F', '5B9BD5', '70AD47', 'FFC000', 'A5A5A5', 'ED7D31'], bar: '7F7F7F' },
+      b: { nm: 'Ledger green', hb: '1F5C3F', head: 'E2EFDA', ttl: '1F5C3F', tf: 'Cambria', band: null, rf: { H: 'F4CCCC', M: 'FFE8B3', L: 'D5E8D4' }, rt: { H: '8B1A1A', M: '7A5200', L: '1F5C3F' }, ch: { H: 'B03A2E', M: 'E0A030', L: '4E8F5A' }, st: ['9AA5A0', '6FA8B8', '4E8F5A', 'E0A030', 'C9CFCB', 'B03A2E'], bar: '4E8F5A' },
+      c: { nm: 'Maroon letterhead', hb: '7B1E3A', head: 'F3E6D8', ttl: 'FFFFFF', tf: 'Cambria', band: '7B1E3A', rf: { H: 'F2C9CF', M: 'FBE3B8', L: 'DCE6D5' }, rt: { H: '7B1E3A', M: '8A5A00', L: '3F5E3A' }, ch: { H: '9B1B30', M: 'D98E2B', L: '5E7D5A' }, st: ['A89F94', 'C9A66B', '5E7D5A', 'D98E2B', 'D9D2C7', '9B1B30'], bar: '7B1E3A' } };
+    const LK = LOOKS[opt.look || (typeof window !== 'undefined' && window.CLIENT_LOOK) || 'a'] || LOOKS.a;
+    const BLK = '000000', GRID = '808080', HEAD = LK.head, HB = LK.hb;
+    const RF = LK.rf, RT2 = LK.rt;
     const bx = { t: ['thin', GRID], b: ['thin', GRID], l: ['thin', GRID], r: ['thin', GRID] };
     const th = h => ({ font: { b: true, sz: SZ, c: 'FFFFFF' }, fill: HB, border: bx, al: { h: h || 'center', v: 'center', wrap: true } });
     const td = (h, e = {}) => ({ font: { sz: SZ, c: BLK, ...(e.font || {}) }, border: bx, fill: e.fill, al: { h: h || 'left', v: e.v || 'top', wrap: true }, num: e.num });
@@ -377,8 +383,10 @@
     const pxw = W => W.reduce((t, x) => t + Math.trunc(x * 7 + 5), 0);
     const top = (sh, W, t, s2) => { sh.height(1, 66);
       if (logo) { const h = 56, w = Math.min(200, Math.round(logo.w * h / logo.h)), hh = Math.round(w * logo.h / logo.w); sh.images.push({ png: logo.png, x: 4, y: 4, w, h: hh, alt: 'Client logo' }); }
-      else sh.set(1, 1, cname, { font: { b: true, sz: 16, c: '305496' }, al: { v: 'center' } });
-      sh.set(2, 1, t, { font: { b: true, sz: 14, c: '305496' }, al: { v: 'center' } }); sh.height(2, 24); sh.set(3, 1, s2, { font: { sz: SZ, c: BLK }, al: { v: 'center' } }); sh.height(3, 18); };
+      else sh.set(1, 1, cname, { font: { b: true, sz: 16, c: LK.band ? BLK : LK.ttl, name: LK.tf }, al: { v: 'center' } });
+      if (LK.band) for (let k = 1; k <= W.length; k++) sh.set(2, k, k === 1 ? t : '', { font: { b: true, sz: 15, c: 'FFFFFF', name: LK.tf }, fill: LK.band, al: { v: 'center' } });
+      else sh.set(2, 1, t, { font: { b: true, sz: 14, c: LK.ttl, name: LK.tf }, al: { v: 'center' } });
+      sh.height(2, LK.band ? 28 : 24); sh.set(3, 1, s2, { font: { sz: SZ, c: BLK }, al: { v: 'center' } }); sh.height(3, 18); };
     const sub = cname + (periods ? '   -   For the period ' + periods : '');
 
     /* ---------- Observations ---------- */
@@ -431,12 +439,12 @@
     ['Sr. No.', 'Status', 'No. of observations', 'Amount involved (Rs.)'].forEach((h, i) => sm.set(r, i + 1, h, th())); sm.height(r, 24); r++;
     const s0 = r; STATUS.forEach((k, i) => { sm.set(r, 1, i + 1, td('center', { num: '0' })); sm.set(r, 2, k, td()); sm.set(r, 3, { f: n ? `COUNTIF(${rg('st')},"${k}")` : '0' }, td('center', { num: '0' })); sm.set(r, 4, { f: n ? `SUMIFS(${rg('amt')},${rg('st')},"${k}")` : '0' }, td('right', { num: IN0 })); r++; });
     const s1 = r - 1; sm.set(r, 1, '', tot()); sm.set(r, 2, 'Total', tot('left')); sm.set(r, 3, { f: `SUM(${IAX.ref(s0, 3)}:${IAX.ref(s1, 3)})` }, tot('center', '0')); sm.set(r, 4, { f: `SUM(${IAX.ref(s0, 4)}:${IAX.ref(s1, 4)})` }, tot('right', IN0)); r += 2;
-    sm.set(7, 1, 'Charts (drawn from tables A, B and C below)', { font: { b: true, sz: 12, c: '305496' } });
-    const cr = 8, ab = (cc, a, b) => `'Summary'!$${cc}$${a}:$${cc}$${b}`, CH = { H: 'C00000', M: 'ED7D31', L: '70AD47' };
+    sm.set(7, 1, 'Charts (drawn from tables A, B and C below)', { font: { b: true, sz: 12, c: LK.band ? LK.hb : LK.ttl, name: LK.tf } });
+    const cr = 8, ab = (cc, a, b) => `'Summary'!$${cc}$${a}:$${cc}$${b}`, CH = LK.ch;
     sm.chart({ type: 'pie', title: 'Observations by risk (number)', cats: ab('B', r0, r0 + 2), series: [{ name: 'Observations', ref: ab('C', r0, r0 + 2), points: [CH.H, CH.M, CH.L] }], from: [0, cr - 1], to: [3, cr + 9] });
     sm.chart({ type: 'bar', stacked: true, title: 'Observations by area and risk (number)', cats: ab('B', a0, aT - 1), series: [['C', 'High', CH.H], ['D', 'Medium', CH.M], ['E', 'Low', CH.L]].map(([cc, nm, col]) => ({ name: nm, ref: ab(cc, a0, aT - 1), color: col })), from: [3, cr - 1], to: [8, cr + 9] });
-    sm.chart({ type: 'col', title: 'Amount involved by risk (Rs.)', cats: ab('B', r0, r0 + 2), series: [{ name: 'Amount (Rs.)', ref: ab('G', r0, r0 + 2), color: '7F7F7F', points: [CH.H, CH.M, CH.L], label: '000000', fmt: IN0 }], legend: false, from: [0, cr + 10], to: [3, cr + 19] });
-    sm.chart({ type: 'pie', title: 'Observations by status (number)', cats: ab('B', s0, s1), series: [{ name: 'Status', ref: ab('C', s0, s1), points: ['7F7F7F', '5B9BD5', '70AD47', 'FFC000', 'A5A5A5', 'ED7D31'].slice(0, STATUS.length) }], from: [3, cr + 10], to: [8, cr + 19] });
+    sm.chart({ type: 'col', title: 'Amount involved by risk (Rs.)', cats: ab('B', r0, r0 + 2), series: [{ name: 'Amount (Rs.)', ref: ab('G', r0, r0 + 2), color: LK.bar, points: [CH.H, CH.M, CH.L], label: '000000', fmt: IN0 }], legend: false, from: [0, cr + 10], to: [3, cr + 19] });
+    sm.chart({ type: 'pie', title: 'Observations by status (number)', cats: ab('B', s0, s1), series: [{ name: 'Status', ref: ab('C', s0, s1), points: LK.st.slice(0, STATUS.length) }], from: [3, cr + 10], to: [8, cr + 19] });
     r += 2; sm.set(r, 1, 'D.  Areas where no exceptions were noted', { font: { b: true, sz: SZ, c: BLK } }); r++;
     const okp = procs.filter(p => p.tone === 'ok'); if (okp.length) okp.forEach((p, i) => { sm.set(r, 1, i + 1, td('center', { num: '0' })); sm.merge(r, 2, r, 5, p.f.name, td()); r++; }); else { sm.set(r, 2, 'None', { font: { sz: SZ, c: BLK } }); r++; }
     r++; sm.set(r, 1, 'The figures above are calculated from the Observations sheet and change when status, Time line or amounts are updated there.', { font: { i: true, sz: 10, c: BLK } });
@@ -472,7 +480,7 @@
     /* ---------- Cover ---------- */
     const VW = [8, 34, 70], cv = mk('Cover', VW, { portrait: false, onePage: true });
     cv.height(1, logo ? 80 : 20); if (logo) { const h = 64, w = Math.min(220, Math.round(logo.w * h / logo.h)), hh = Math.round(w * logo.h / logo.w); cv.images.push({ png: logo.png, x: Math.max(4, Math.round((pxw(VW) - w) / 2)), y: 8, w, h: hh, alt: 'Client logo' }); }
-    const mid = (r, t, sz, b, hh) => { cv.merge(r, 1, r, 3, t, { font: { b: !!b, sz, c: BLK }, al: { h: 'center', v: 'center', wrap: true } }); cv.height(r, hh); };
+    const mid = (r, t, sz, b, hh) => { cv.merge(r, 1, r, 3, t, { font: { b: !!b, sz, c: b ? (LK.band ? LK.hb : LK.ttl) : BLK, name: b ? LK.tf : undefined }, al: { h: 'center', v: 'center', wrap: true } }); cv.height(r, hh); };
     mid(3, cname.toUpperCase(), 18, true, cname.length > 40 ? 56 : 32); mid(4, 'INTERNAL AUDIT REPORT', 14, true, 26); mid(5, area, 12, false, area.length > 70 ? 40 : 22); mid(6, periods ? 'For the period ' + periods : '', 12, false, 22); mid(7, status + ' report  -  ' + fmtD(date), 11, false, 22);
     mid(8, 'Prepared by ' + firmName(), 11, false, 22); cv.height(9, 16);
     cv.set(10, 1, 'Sr. No.', th()); cv.set(10, 2, 'Sheet', th()); cv.set(10, 3, 'Particulars', th()); cv.height(10, 22);
