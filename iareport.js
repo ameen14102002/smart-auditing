@@ -370,7 +370,7 @@
       a: { nm: 'Office blue', hb: '4472C4', head: 'D9E1F2', ttl: '305496', tf: 'Calibri', band: null, rf: { H: 'FFC7CE', M: 'FFEB9C', L: 'C6EFCE' }, rt: { H: '9C0006', M: '9C5700', L: '006100' }, ch: { H: 'C00000', M: 'ED7D31', L: '70AD47' }, st: ['7F7F7F', '5B9BD5', '70AD47', 'FFC000', 'A5A5A5', 'ED7D31'], bar: '7F7F7F' },
       b: { nm: 'Ledger green', hb: '1F5C3F', head: 'E2EFDA', ttl: '1F5C3F', tf: 'Cambria', band: null, rf: { H: 'F4CCCC', M: 'FFE8B3', L: 'D5E8D4' }, rt: { H: '8B1A1A', M: '7A5200', L: '1F5C3F' }, ch: { H: 'B03A2E', M: 'E0A030', L: '4E8F5A' }, st: ['9AA5A0', '6FA8B8', '4E8F5A', 'E0A030', 'C9CFCB', 'B03A2E'], bar: '4E8F5A' },
       c: { nm: 'Maroon letterhead', hb: '7B1E3A', head: 'F3E6D8', ttl: 'FFFFFF', tf: 'Cambria', band: '7B1E3A', rf: { H: 'F2C9CF', M: 'FBE3B8', L: 'DCE6D5' }, rt: { H: '7B1E3A', M: '8A5A00', L: '3F5E3A' }, ch: { H: '9B1B30', M: 'D98E2B', L: '5E7D5A' }, st: ['A89F94', 'C9A66B', '5E7D5A', 'D98E2B', 'D9D2C7', '9B1B30'], bar: '7B1E3A' } };
-    const LK = LOOKS[opt.look || (typeof window !== 'undefined' && window.CLIENT_LOOK) || 'a'] || LOOKS.a;
+    const LK = LOOKS[opt.look || (typeof window !== 'undefined' && window.CLIENT_LOOK) || 'b'] || LOOKS.b;
     const BLK = '000000', GRID = '808080', HEAD = LK.head, HB = LK.hb;
     const RF = LK.rf, RT2 = LK.rt;
     const bx = { t: ['thin', GRID], b: ['thin', GRID], l: ['thin', GRID], r: ['thin', GRID] };
@@ -418,7 +418,13 @@
     const SW = [8, 40, 14, 14, 14, 14, 14, 18], sm = mk('Summary', SW, { portrait: false });
     top(sm, SW, 'Summary of Observations', sub);
     sm.set(4, 1, '', {}); sm.merge(5, 1, 5, 8, 'Overall opinion:  ' + op + '.   ' + (OPDEF[op] || ''), { font: { sz: SZ, c: BLK }, al: { v: 'center', wrap: true } }); sm.height(5, 36);
-    let r = 30; sm.breaks.push(28); sm.set(r, 1, 'A.  Observations by risk', { font: { b: true, sz: SZ, c: BLK } }); r++;
+    /* headline figures: one row of labelled numbers, all formulas on the Observations sheet */
+    sm.set(7, 1, 'Headline figures', { font: { b: true, sz: 12, c: LK.band ? LK.hb : LK.ttl, name: LK.tf } });
+    [['Observations raised', n ? `COUNTA(${rg('obs')})` : '0', '0'], ['High risk', n ? `COUNTIF(${rg('risk')},"High")` : '0', '0'], ['Pending (not implemented / closed)', n ? `COUNTIFS(${rg('obs')},"<>",${OPENx(rg('st'))})` : '0', '0'], ['Closed', n ? `COUNTIF(${rg('st')},"Closed")` : '0', '0'],
+      ['Delayed beyond Time line', n ? `COUNTIFS(${rg('due')},"<"&TODAY(),${rg('due')},"<>",${OPENx(rg('st'))})` : '0', '0'], ['Amount involved (Rs.)', n ? `SUM(${rg('amt')})` : '0', IN0]].forEach(([h, f, nf], i) => {
+      sm.set(8, i + 2, h, th()); sm.set(9, i + 2, { f }, { font: { b: true, sz: 16, c: LK.band ? LK.hb : LK.ttl, name: LK.tf }, border: bx, al: { h: 'center', v: 'center' }, num: nf }); });
+    sm.height(8, 36); sm.height(9, 32);
+    let r = 46; sm.breaks.push(22, 44); sm.set(r, 1, 'A.  Observations by risk', { font: { b: true, sz: SZ, c: BLK } }); r++;
     ['Sr. No.', 'Risk', 'No. of observations', 'Pending', 'Closed', 'Delayed beyond Time line', 'Amount involved (Rs.)'].forEach((h, i) => sm.set(r, i + 1, h, th())); sm.height(r, 36); r++;
     const r0 = r;
     ['High', 'Medium', 'Low'].forEach((k, i) => { sm.set(r, 1, i + 1, td('center', { num: '0' })); sm.set(r, 2, k, td('left', { fill: RF[k[0]], font: { b: true, c: RT2[k[0]] } }));
@@ -439,13 +445,43 @@
     ['Sr. No.', 'Status', 'No. of observations', 'Amount involved (Rs.)'].forEach((h, i) => sm.set(r, i + 1, h, th())); sm.height(r, 24); r++;
     const s0 = r; STATUS.forEach((k, i) => { sm.set(r, 1, i + 1, td('center', { num: '0' })); sm.set(r, 2, k, td()); sm.set(r, 3, { f: n ? `COUNTIF(${rg('st')},"${k}")` : '0' }, td('center', { num: '0' })); sm.set(r, 4, { f: n ? `SUMIFS(${rg('amt')},${rg('st')},"${k}")` : '0' }, td('right', { num: IN0 })); r++; });
     const s1 = r - 1; sm.set(r, 1, '', tot()); sm.set(r, 2, 'Total', tot('left')); sm.set(r, 3, { f: `SUM(${IAX.ref(s0, 3)}:${IAX.ref(s1, 3)})` }, tot('center', '0')); sm.set(r, 4, { f: `SUM(${IAX.ref(s0, 4)}:${IAX.ref(s1, 4)})` }, tot('right', IN0)); r += 2;
-    sm.set(7, 1, 'Charts (drawn from tables A, B and C below)', { font: { b: true, sz: 12, c: LK.band ? LK.hb : LK.ttl, name: LK.tf } });
-    const cr = 8, ab = (cc, a, b) => `'Summary'!$${cc}$${a}:$${cc}$${b}`, CH = LK.ch;
+    /* D. by person responsible */
+    sm.set(r, 1, 'D.  Observations by person responsible', { font: { b: true, sz: SZ, c: BLK } }); r++;
+    ['Sr. No.', 'Responsibility', 'No. of observations', 'Pending', 'Closed', 'Delayed beyond Time line', 'Amount involved (Rs.)'].forEach((h, i) => sm.set(r, i + 1, h, th())); sm.height(r, 36); r++;
+    const owners = [...new Set(all.map(x => (x.owner || '').trim()).filter(Boolean))], noOwn = all.some(x => !(x.owner || '').trim()), o0 = r, qq = s => `"${String(s).replace(/"/g, '""')}"`;
+    owners.forEach((nm, i) => { sm.set(r, 1, i + 1, td('center', { num: '0' })); sm.set(r, 2, nm, td());
+      sm.set(r, 3, { f: `COUNTIF(${rg('resp')},${qq(nm)})` }, td('center', { num: '0' })); sm.set(r, 4, { f: `COUNTIFS(${rg('resp')},${qq(nm)},${OPENx(rg('st'))})` }, td('center', { num: '0' }));
+      sm.set(r, 5, { f: `COUNTIFS(${rg('resp')},${qq(nm)},${rg('st')},"Closed")` }, td('center', { num: '0' })); sm.set(r, 6, { f: `COUNTIFS(${rg('resp')},${qq(nm)},${rg('due')},"<"&TODAY(),${rg('due')},"<>",${OPENx(rg('st'))})` }, td('center', { num: '0' }));
+      sm.set(r, 7, { f: `SUMIFS(${rg('amt')},${rg('resp')},${qq(nm)})` }, td('right', { num: IN0 })); r++; });
+    const oN = r - 1; if (noOwn) { sm.set(r, 1, owners.length + 1, td('center', { num: '0' })); sm.set(r, 2, 'Not assigned', td('left', { font: { i: true } }));
+      [[3, 'C'], [4, 'D'], [5, 'E'], [6, 'F'], [7, 'G']].forEach(([k]) => { const hl = { 3: 2, 4: 4, 5: 5, 6: 6, 7: 7 }[k]; sm.set(r, k, { f: `${IAX.ref(9, hl)}-${owners.length ? `SUM(${IAX.ref(o0, k)}:${IAX.ref(oN, k)})` : '0'}` }, td(k === 7 ? 'right' : 'center', { num: k === 7 ? IN0 : '0' })); }); r++; }
+    const oE = r - 1; sm.set(r, 1, '', tot()); sm.set(r, 2, 'Total', tot('left')); for (let k = 3; k <= 7; k++) sm.set(r, k, { f: `SUM(${IAX.ref(o0, k)}:${IAX.ref(oE, k)})` }, tot(k === 7 ? 'right' : 'center', k === 7 ? IN0 : '0')); r += 2;
+    /* E. pending actions by Time line */
+    sm.set(r, 1, 'E.  Pending observations by Time line', { font: { b: true, sz: SZ, c: BLK } }); r++;
+    ['Sr. No.', 'Time line', 'No. of observations', 'Amount involved (Rs.)'].forEach((h, i) => sm.set(r, i + 1, h, th())); sm.height(r, 36); r++;
+    const g0 = r, DUE = rg('due'), PO = OPENx(rg('st')), AG = [['Overdue (Time line has passed)', `${DUE},"<"&TODAY(),${DUE},"<>"`], ['Due within 30 days', `${DUE},">="&TODAY(),${DUE},"<="&TODAY()+30`], ['Due in 31 to 90 days', `${DUE},">"&TODAY()+30,${DUE},"<="&TODAY()+90`], ['Due after 90 days', `${DUE},">"&TODAY()+90`]];
+    AG.forEach(([nm, cr_], i) => { sm.set(r, 1, i + 1, td('center', { num: '0' })); sm.set(r, 2, nm, td()); sm.set(r, 3, { f: `COUNTIFS(${cr_},${PO})` }, td('center', { num: '0' })); sm.set(r, 4, { f: `SUMIFS(${rg('amt')},${cr_},${PO})` }, td('right', { num: IN0 })); r++; });
+    sm.set(r, 1, 5, td('center', { num: '0' })); sm.set(r, 2, 'No Time line given', td()); sm.set(r, 3, { f: `${IAX.ref(9, 4)}-SUM(${IAX.ref(g0, 3)}:${IAX.ref(r - 1, 3)})` }, td('center', { num: '0' })); sm.set(r, 4, { f: `SUMIFS(${rg('amt')},${PO})-SUM(${IAX.ref(g0, 4)}:${IAX.ref(r - 1, 4)})` }, td('right', { num: IN0 })); r++;
+    const g1 = r - 1; sm.set(r, 1, '', tot()); sm.set(r, 2, 'Total pending', tot('left')); sm.set(r, 3, { f: `SUM(${IAX.ref(g0, 3)}:${IAX.ref(g1, 3)})` }, tot('center', '0')); sm.set(r, 4, { f: `SUM(${IAX.ref(g0, 4)}:${IAX.ref(g1, 4)})` }, tot('right', IN0)); r += 2;
+    /* F. key observations */
+    sm.set(r, 1, 'F.  Key observations (High risk first, then by amount)', { font: { b: true, sz: SZ, c: BLK } }); r++;
+    ['Sr. No.', 'Observation', 'Risk', 'Amount involved (Rs.)', 'Responsibility', 'Time line', 'Status'].forEach((h, i) => sm.set(r, i + 1, h, th())); sm.height(r, 36); r++;
+    const RK = { H: 0, M: 1, L: 2 }, key = all.map((x, i) => ({ x, i })).sort((p, q) => RK[p.x.r] - RK[q.x.r] || (q.x.amt || 0) - (p.x.amt || 0)).slice(0, 10);
+    key.forEach(({ x, i }, k) => { const or = R1 + i, ob_ = cc => `Observations!${L(c[cc])}${or}`;
+      sm.set(r, 1, k + 1, td('center', { num: '0' })); sm.set(r, 2, x.t, td()); sm.set(r, 3, { f: ob_('risk') }, td('center', { fill: RF[x.r], font: { b: true, c: RT2[x.r] } })); sm.set(r, 4, { f: ob_('amt') + '+0' }, td('right', { num: IN0 }));
+      sm.set(r, 5, { f: `IF(${ob_('resp')}="","",${ob_('resp')})` }, td()); sm.set(r, 6, { f: `IF(${ob_('due')}="","",${ob_('due')})` }, td('center', { num: DT })); sm.set(r, 7, { f: ob_('st') }, td('center')); sm.height(r, Math.max(18, ht(x.t, 40))); r++; });
+    if (!key.length) { sm.set(r, 2, 'No observations raised.', td()); r++; }
+    r++;
+    /* charts, at the top: 3 rows of two */
+    sm.set(11, 1, 'Charts (drawn from the tables below)', { font: { b: true, sz: 12, c: LK.band ? LK.hb : LK.ttl, name: LK.tf } });
+    const cr = 12, ab = (cc, a, b) => `'Summary'!$${cc}$${a}:$${cc}$${b}`, CH = LK.ch;
     sm.chart({ type: 'pie', title: 'Observations by risk (number)', cats: ab('B', r0, r0 + 2), series: [{ name: 'Observations', ref: ab('C', r0, r0 + 2), points: [CH.H, CH.M, CH.L] }], from: [0, cr - 1], to: [3, cr + 9] });
     sm.chart({ type: 'bar', stacked: true, title: 'Observations by area and risk (number)', cats: ab('B', a0, aT - 1), series: [['C', 'High', CH.H], ['D', 'Medium', CH.M], ['E', 'Low', CH.L]].map(([cc, nm, col]) => ({ name: nm, ref: ab(cc, a0, aT - 1), color: col })), from: [3, cr - 1], to: [8, cr + 9] });
-    sm.chart({ type: 'col', title: 'Amount involved by risk (Rs.)', cats: ab('B', r0, r0 + 2), series: [{ name: 'Amount (Rs.)', ref: ab('G', r0, r0 + 2), color: LK.bar, points: [CH.H, CH.M, CH.L], label: '000000', fmt: IN0 }], legend: false, from: [0, cr + 10], to: [3, cr + 19] });
-    sm.chart({ type: 'pie', title: 'Observations by status (number)', cats: ab('B', s0, s1), series: [{ name: 'Status', ref: ab('C', s0, s1), points: LK.st.slice(0, STATUS.length) }], from: [3, cr + 10], to: [8, cr + 19] });
-    r += 2; sm.set(r, 1, 'D.  Areas where no exceptions were noted', { font: { b: true, sz: SZ, c: BLK } }); r++;
+    sm.chart({ type: 'col', title: 'Amount involved by risk (Rs.)', cats: ab('B', r0, r0 + 2), series: [{ name: 'Amount (Rs.)', ref: ab('G', r0, r0 + 2), color: LK.bar, points: [CH.H, CH.M, CH.L], label: '000000', fmt: IN0 }], legend: false, from: [0, cr + 10], to: [3, cr + 20] });
+    sm.chart({ type: 'pie', title: 'Observations by status (number)', cats: ab('B', s0, s1), series: [{ name: 'Status', ref: ab('C', s0, s1), points: LK.st.slice(0, STATUS.length) }], from: [3, cr + 10], to: [8, cr + 20] });
+    sm.chart({ type: 'bar', stacked: true, title: 'Pending and closed by person responsible (number)', cats: ab('B', o0, oE), series: [['D', 'Pending', CH.M], ['E', 'Closed', CH.L]].map(([cc, nm, col]) => ({ name: nm, ref: ab(cc, o0, oE), color: col })), from: [0, cr + 21], to: [3, cr + 31] });
+    sm.chart({ type: 'col', title: 'Pending observations by Time line (number)', cats: ab('B', g0, g1), series: [{ name: 'Pending', ref: ab('C', g0, g1), color: LK.bar, points: [CH.H, CH.M, LK.st[1], CH.L, LK.st[0]], label: '000000' }], legend: false, from: [3, cr + 21], to: [8, cr + 31] });
+    r += 2; sm.set(r, 1, 'G.  Areas where no exceptions were noted', { font: { b: true, sz: SZ, c: BLK } }); r++;
     const okp = procs.filter(p => p.tone === 'ok'); if (okp.length) okp.forEach((p, i) => { sm.set(r, 1, i + 1, td('center', { num: '0' })); sm.merge(r, 2, r, 5, p.f.name, td()); r++; }); else { sm.set(r, 2, 'None', { font: { sz: SZ, c: BLK } }); r++; }
     r++; sm.set(r, 1, 'The figures above are calculated from the Observations sheet and change when status, Time line or amounts are updated there.', { font: { i: true, sz: 10, c: BLK } });
 
