@@ -54,10 +54,12 @@
       gap(n = 1, h = 8) { for (let i = 0; i < n; i++) { S.height(r, h); r++; } return P; },
       head(kicker, title, logo) {
         S.height(1, 8); r = 2;
-        if (logo) { const h = 40, w = Math.min(150, Math.round(logo.w * h / logo.h)), hh = Math.round(w * logo.h / logo.w); S.images.push({ png: logo.png, x: 14, y: 12, w, h: hh, alt: 'Client logo' }); S.height(r, Math.max(46, hh + 8)); } else S.height(r, 6);
+        S.height(r, 6);
         r++;
         S.merge(r, 2, r, last, kicker, { font: { b: true, sz: 8, c: C.mute }, al: { v: 'bottom' } }); S.height(r, 18); r++;
-        S.merge(r, 2, r, last, title, { font: { name: 'Cambria', sz: 20, c: C.ink }, al: { v: 'center' } }); S.height(r, 34); r++;
+        { let tc = 2, rh = 34; if (logo) { const h = 40, w = Math.min(150, Math.round(logo.w * h / logo.h)), hh = Math.round(w * logo.h / logo.w); tc = startCol(W, w + 14); rh = Math.max(34, Math.round(hh * 0.75) + 8);
+            S.images.push({ png: logo.png, x: 14, y: Math.round((8 + 6 + 18) * 4 / 3 + (rh * 4 / 3 - hh) / 2), w, h: hh, alt: 'Client logo' }); }
+          S.merge(r, tc, r, last, title, { font: { name: 'Cambria', sz: 20, c: C.ink }, al: { v: 'center' } }); S.height(r, rh); r++; }
         for (let c = 2; c <= last; c++) S.style(r, c, { border: { b: ['medium', C.gold] } }); S.height(r, 6); r++;
         r++; return P;
       },
@@ -101,15 +103,18 @@
     return P;
   }
 
+  /* first column (from B) that starts to the right of a logo this many pixels wide, so the name can follow the logo on the same line */
+  const startCol = (W, px) => { let x = 0, k = 2; while (k < W.length && x < px) { x += Math.trunc(W[k - 1] * 7 + 5); k++; } return k; };
+
   /* ---------- a data sheet (real columns, filter, frozen head, print titles), landscape ---------- */
   let curLogo = null;
   function DataSheet(name, title, kicker, cols, rows, o = {}) {
     if (!o.logo) o = { ...o, logo: curLogo };
     const W = [2, ...cols.map(k => k.w), 2], S = IAX.sheet(name, W, { portrait: false, hf: o.hf, freeze: { row: 6, col: o.freezeCol || 0 }, titles: '$6:$6', zoom: 100, tab: o.tab });
     S.height(1, 6); const dl = o.logo || null;
-    if (dl) { const h = 30, w = Math.min(120, Math.round(dl.w * h / dl.h)), hh = Math.round(w * dl.h / dl.w); S.images.push({ png: dl.png, x: 10, y: 6, w, h: hh, alt: 'Client logo' }); }
-    S.set(2, 2, kicker, { font: { b: true, sz: 8, c: C.mute }, al: { v: 'bottom' } }); S.height(2, dl ? 40 : 16);
-    S.set(3, 2, title, { font: { name: 'Cambria', sz: 18, c: C.ink }, al: { v: 'center' } }); S.height(3, 30);
+    let tc = 2; if (dl) { const h = 34, w = Math.min(130, Math.round(dl.w * h / dl.h)), hh = Math.round(w * dl.h / dl.w); tc = startCol(W, w + 14); S.images.push({ png: dl.png, x: 10, y: Math.round(22 * 4 / 3 + (40 * 4 / 3 - hh) / 2), w, h: hh, alt: 'Client logo' }); }
+    S.set(2, 2, kicker, { font: { b: true, sz: 8, c: C.mute }, al: { v: 'bottom' } }); S.height(2, 16);
+    S.set(3, tc, title, { font: { name: 'Cambria', sz: 18, c: C.ink }, al: { v: 'center' } }); S.height(3, dl ? 40 : 30);
     for (let c = 2; c <= cols.length + 1; c++) S.style(4, c, { border: { b: ['medium', C.gold] } }); S.height(4, 5);
     if (o.sub) S.set(5, 2, o.sub, { font: { i: true, sz: 9, c: C.sub }, al: { v: 'center' } }); S.height(5, 18);
     const al = k => /^n/.test(k.k) ? 'right' : /^[cdr]$/.test(k.k) ? 'center' : 'left';
@@ -182,10 +187,13 @@
       const P = Page('Cover', { hf: { ...hf }, firstPlain: true, tab: '7A3E2F' }), S = P.S;
       S.height(1, 10); S.height(2, 8);
       S.merge(3, 2, 3, 13, 'Strictly private and confidential', { font: { b: true, sz: 8, c: C.mute }, al: { h: 'right' } }); S.height(3, 16);
-      if (logo) { const h0 = 80, w = Math.min(200, Math.round(logo.w * h0 / logo.h)), h = Math.round(w * logo.h / logo.w); S.images.push({ png: logo.png, x: 14, y: 26, w, h, alt: 'Client logo' }); S.height(4, Math.max(20, h - 10)); S.height(5, 24); } else { S.height(4, 6); S.height(5, 6); }
+      S.height(4, 6); S.height(5, 6);
       S.height(6, 14);
       S.merge(7, 2, 7, 13, 'Internal audit report', { font: { b: true, sz: 10, c: C.gold }, al: { v: 'bottom' } }); S.height(7, 22);
-      S.merge(8, 2, 8, 13, cname, { font: { name: 'Cambria', sz: 28, c: C.ink }, al: { v: 'center', wrap: true } }); S.height(8, cname.length > 34 ? 78 : 44);
+      { let nc = 2, rh = cname.length > 34 ? 78 : 44;
+        if (logo) { const h0 = 64, w = Math.min(170, Math.round(logo.w * h0 / logo.h)), h = Math.round(w * logo.h / logo.w); nc = startCol(P.W, w + 18); rh = Math.max(rh, Math.round(h * 0.75) + 12);
+          const above = 10 + 8 + 16 + 6 + 6 + 14 + 22; S.images.push({ png: logo.png, x: 14, y: Math.round(above * 4 / 3 + (rh * 4 / 3 - h) / 2), w, h, alt: 'Client logo' }); }
+        S.merge(8, nc, 8, 13, cname, { font: { name: 'Cambria', sz: 28, c: C.ink }, al: { v: 'center', wrap: true } }); S.height(8, rh); }
       for (let c = 2; c <= 13; c++) S.style(9, c, { border: { b: ['medium', C.gold] } }); S.height(9, 6);
       S.merge(10, 2, 10, 13, area, { font: { name: 'Cambria', sz: 14, c: C.sub }, al: { v: 'center', wrap: true } }); S.height(10, area.length > 60 ? 44 : 26);
       S.merge(11, 2, 11, 13, 'Period under review: ' + (periods || '—'), { font: { sz: 11, c: C.ink } }); S.height(11, 20);
