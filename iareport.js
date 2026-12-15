@@ -14,7 +14,8 @@
    headings, hairline rules, totals ruled like accounts (single over, double under, live SUM formulas), A4 with print titles,
    "Strictly private and confidential" header and page x of y footer; nothing loud. Writer: xlpro.js (IAX). */
 (function () {
-  const C = { ink: '211F1C', sub: '5B564E', mute: '8A847A', navy: '211F1C', blue: '7A3E2F', sky: 'CFC8BA', hair: 'DAD4C8', head: '211F1C', label: 'F5F1E9', band: 'ECE6D8', zebra: 'FBF9F4', gold: '7A3E2F', white: 'FFFFFF' };
+  const C = { ink: '211F1C', sub: '5B564E', mute: '8A847A', navy: '211F1C', blue: '1F5C3F', sky: 'C5D6CA', hair: 'D5DCD7', grid: '7F8F85', head: '1F5C3F', label: 'E2EFDA', band: 'E2EFDA', zebra: 'F6FAF3', gold: '1F5C3F', white: 'FFFFFF' };
+  const BX = (s = 'thin') => ({ t: [s, C.grid], b: [s, C.grid], l: [s, C.grid], r: [s, C.grid] });
   const IN0 = '[>=10000000]##\\,##\\,##\\,##0;[>=100000]##\\,##\\,##0;##,##0', IN2 = '[>=10000000]##\\,##\\,##\\,##0.00;[>=100000]##\\,##\\,##0.00;##,##0.00', NEG0 = '#,##0;(#,##0)', NEG2 = '#,##0.00;(#,##0.00)', DT = 'dd-mmm-yyyy';
   const RT = { H: ['High', 'F2DDD7', '8E2F20'], M: ['Medium', 'F4E8CC', '7D5A10'], L: ['Low', 'E1EAE0', '3F6247'] };
   const OPN = { 'Satisfactory': ['E1EAE0', '3F6247'], 'Needs improvement': ['F4E8CC', '7D5A10'], 'Unsatisfactory': ['F2DDD7', '8E2F20'] };
@@ -23,14 +24,14 @@
     rule: { border: { b: ['medium', C.navy] } }, ruleT: { border: { b: ['thin', C.hair] } },
     h2: { font: { b: true, sz: 11, c: C.navy }, al: { v: 'bottom' } }, h3: { font: { b: true, sz: 10, c: C.ink }, al: { v: 'bottom' } },
     p: { font: { sz: 10, c: C.ink }, al: { v: 'top', wrap: true } }, note: { font: { i: true, sz: 9, c: C.sub }, al: { v: 'top', wrap: true } },
-    th: h => ({ font: { b: true, sz: 9, c: C.ink }, fill: C.label, border: { t: ['thin', C.ink], b: ['medium', C.ink] }, al: { h: h || 'left', v: 'center', wrap: true, indent: h === 'center' ? 0 : 1 } }),
-    td: (h, x = {}) => ({ font: { sz: 10, c: C.ink, b: !!x.b }, fill: x.z ? C.zebra : undefined, border: { b: ['thin', C.hair] }, num: x.num, al: { h: h || 'left', v: 'top', wrap: h !== 'right', indent: h === 'center' ? 0 : 1 } }),
-    tot: (h, num) => ({ font: { b: true, sz: 10, c: C.ink }, border: { t: ['thin', C.ink], b: ['double', C.ink] }, num, al: { h: h || 'left', v: 'center', indent: 1 } }),
-    lab: { font: { b: true, sz: 9, c: C.sub }, border: { b: ['thin', C.hair] }, al: { v: 'top', wrap: true, indent: 1 } },
-    val: x => ({ font: { sz: 10, c: C.ink, b: !!(x && x.b) }, border: { b: ['thin', C.hair] }, num: x && x.num, al: { v: 'top', wrap: true, indent: 1, h: x && x.h } }),
-    pill: (k, sz) => { const r = RT[k]; return r ? { font: { b: true, sz: sz || 9, c: r[2] }, fill: r[1], al: { h: 'center', v: 'center' } } : { font: { sz: 9, c: C.sub }, fill: C.label, al: { h: 'center', v: 'center' } }; },
+    th: h => ({ font: { b: true, sz: 9, c: 'FFFFFF' }, fill: C.head, border: BX(), al: { h: h || 'left', v: 'center', wrap: true, indent: h === 'center' ? 0 : 1 } }),
+    td: (h, x = {}) => ({ font: { sz: 10, c: C.ink, b: !!x.b }, fill: x.z ? C.zebra : undefined, border: BX(), num: x.num, al: { h: h || 'left', v: 'top', wrap: h !== 'right', indent: h === 'center' ? 0 : 1 } }),
+    tot: (h, num) => ({ font: { b: true, sz: 10, c: C.ink }, fill: C.label, border: { t: ['thin', C.grid], b: ['double', C.grid], l: ['thin', C.grid], r: ['thin', C.grid] }, num, al: { h: h || 'left', v: 'center', indent: 1 } }),
+    lab: { font: { b: true, sz: 9, c: C.ink }, fill: C.label, border: BX(), al: { v: 'top', wrap: true, indent: 1 } },
+    val: x => ({ font: { sz: 10, c: C.ink, b: !!(x && x.b) }, border: BX(), num: x && x.num, al: { v: 'top', wrap: true, indent: 1, h: x && x.h } }),
+    pill: (k, sz) => { const r = RT[k]; return r ? { font: { b: true, sz: sz || 9, c: r[2] }, fill: r[1], border: BX(), al: { h: 'center', v: 'center' } } : { font: { sz: 9, c: C.sub }, fill: C.label, border: BX(), al: { h: 'center', v: 'center' } }; },
     op: (o, sz) => { const r = OPN[o] || [C.label, C.sub]; return { font: { b: true, sz: sz || 11, c: r[1] }, fill: r[0], al: { h: 'center', v: 'center', wrap: true } }; },
-    link: { font: { sz: 10, c: C.blue, u: true }, border: { b: ['thin', C.hair] }, al: { v: 'top', indent: 1 } }
+    link: { font: { sz: 10, c: C.blue, u: true }, border: BX(), al: { v: 'top', indent: 1 } }
   };
   const fmt = v => typeof v === 'number' ? v : v;
   const numSt = (v, base, two) => base.num ? base : { ...base, num: (typeof v === 'number' && v < 0) ? (two ? NEG2 : NEG0) : (two ? IN2 : IN0) };
@@ -184,7 +185,7 @@
 
     /* ===== Cover ===== */
     {
-      const P = Page('Cover', { hf: { ...hf }, firstPlain: true, tab: '7A3E2F' }), S = P.S;
+      const P = Page('Cover', { hf: { ...hf }, firstPlain: true, tab: '1F5C3F' }), S = P.S;
       S.height(1, 10); S.height(2, 8);
       S.merge(3, 2, 3, 13, 'Strictly private and confidential', { font: { b: true, sz: 8, c: C.mute }, al: { h: 'right' } }); S.height(3, 16);
       S.height(4, 6); S.height(5, 6);
@@ -212,7 +213,7 @@
     }
 
     /* ===== 1 Executive summary ===== */
-    const exec = Page(N.exec, { hf, tab: '7A3E2F' }); exec.head(kick, '1.  Executive summary', logo);
+    const exec = Page(N.exec, { hf, tab: '1F5C3F' }); exec.head(kick, '1.  Executive summary', logo);
     {
       const P = exec, biz = typeof bizOf === 'function' ? bizOf(c0) : null;
       P.h2('1.1  Background');
@@ -350,7 +351,7 @@
     annD.table([{ h: 'Term', span: 3, k: 'b' }, { h: 'Meaning', span: 9 }], (typeof GLOSS !== 'undefined' ? GLOSS : []).map(([a, b]) => [a, b]));
 
     /* ===== Contents (after the names are known) ===== */
-    const con = Page(N.contents, { hf, tab: '7A3E2F' }); con.head(kick, 'Contents', logo);
+    const con = Page(N.contents, { hf, tab: '1F5C3F' }); con.head(kick, 'Contents', logo);
     {
       const rows = [['', 'Cover and document control', 'Cover'], ['1', 'Executive summary', N.exec], ['2', 'Scope and approach', N.scope], ['3', 'Detailed observations', N.obs], ['4', 'Management action plan', N.plan], ...wpAll.filter(s => /^WP\d+ /.test(s.name)).map(s => ['5.' + s.name.match(/^WP(\d+)/)[1], 'Working paper: ' + s.name.replace(/^WP\d+ /, ''), s.name]), ['A', 'Rating definitions', N.annA], ['B', 'Documents and data sources', N.annB], ['C', 'Evidence index', N.annC], ['D', 'Glossary', N.annD], ...(annE ? [['E', 'Conformance with the Standards on Internal Audit', N.annE], ['F', 'Tools and data relied on (SIA 240)', N.annF]] : [])];
       con.table([{ h: 'Section', span: 2, k: 'c' }, { h: 'Title', span: 7, k: 'b' }, { h: 'Sheet', span: 3 }], rows.map(x => Object.assign(x, { links: [null, L(x[2]), L(x[2])] })));
