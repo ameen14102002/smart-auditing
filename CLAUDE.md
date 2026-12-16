@@ -20,6 +20,11 @@ The links between the two apps:
   Portal logins (`plogins.js`): GST, Income Tax (PAN), Income Tax (TAN) and TRACES. User IDs, PAN and TAN are on the client record;
   passwords go only to the portal helper on 127.0.0.1 (`gst-fetch/logins.js`), encrypted with Windows DPAPI as 1Go does, never to
   Supabase; the runner fills them only on the portal's own login page. Never store a password in the database or send it elsewhere.
+- **Get from 1Go is back (owner, 16 Dec 2026: "merge with 1go ... it will fetch data through 1go")**: `onego-link.js` (the 23-27 Nov hand-off, restored as its
+  own file: `onegoPanel` under the Fetch panel in recon.js, `hoStart` opens `onego://smart-auditing?h=..&t=..`, the portal CAPTCHA is typed here, files
+  come in through `handoffs` / `handoff_parts`). Migration 0013_unlock_handoff.sql gives the grants of 0004 / 0006 / 0010 back (applied to the
+  Smart Auditing project 16 Dec 2026); 1Go 2.13.1 turns its side on (`SA_FNS` in src/main.js, take() in app/smartaudit.js). It sits next to the
+  extension and the helper, which still work; the passwords never leave 1Go. Keep migration 0011's note above for history only.
 - **Extension (owner, 29 Nov 2026: "go for extension")**: `extension/` is a Chrome / Edge extension that does the helper's work with
   nothing else to install (background.js is a port of gst-fetch/runner.js; page.js is copied from gst-fetch at publish). When it is in
   the browser, recon.js `helper()` sends every request to it (same paths); otherwise to the helper. Passwords in the extension are
