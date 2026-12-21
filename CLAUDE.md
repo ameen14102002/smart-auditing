@@ -25,6 +25,14 @@ The links between the two apps:
   come in through `handoffs` / `handoff_parts`). Migration 0013_unlock_handoff.sql gives the grants of 0004 / 0006 / 0010 back (applied to the
   Smart Auditing project 16 Dec 2026); 1Go 2.13.1 turns its side on (`SA_FNS` in src/main.js, take() in app/smartaudit.js). It sits next to the
   extension and the helper, which still work; the passwords never leave 1Go. Keep migration 0011's note above for history only.
+- **Get through 1Go in the background (owner, 21 Dec 2026: "it should not open 1go for the data ... 1go should run on the background
+  automatically ... the captcha should redirect to the smart auditing")**: onego-link.js panel sits first on the Data tab ("Get everything
+  missing through 1Go" = `hoStart(c,true)`); the request carries `pan`, `fy`, `skip` (return-months already here) and items ITAX / ADVTAX.
+  The link goes through a hidden iframe. 1Go 2.19.0: `SA_FNS` filled again, a start by link stays hidden (`SA_HIDDEN`), `saDeliver` never
+  brings the window forward, smartaudit.js `begin()` runs on the computer's own refreshed session (`__goSAWho`) without a Start click and
+  shows 1Go only to sign in, to choose a client, or for a login with no saved password. PAN challans come as part kind `IT_CHALLANS`
+  (migration 0014, applied 21 Dec 2026) into `d.itc`. The CAPTCHA box scrolls into view and the tab title says so; polling is 1.2 s while
+  a CAPTCHA waits, and returns are taken in every 5 s.
 - **Extension (owner, 29 Nov 2026: "go for extension")**: `extension/` is a Chrome / Edge extension that does the helper's work with
   nothing else to install (background.js is a port of gst-fetch/runner.js; page.js is copied from gst-fetch at publish). When it is in
   the browser, recon.js `helper()` sends every request to it (same paths); otherwise to the helper. Passwords in the extension are
