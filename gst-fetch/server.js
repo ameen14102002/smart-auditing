@@ -1,10 +1,10 @@
 /* Smart Auditing portal helper: the small local service Smart Auditing talks to.
    It listens on this computer only (127.0.0.1:8790) and answers only Smart Auditing's own site.
      GET  /health            -> { ok, version, busy }
-     POST /fetch             -> { client, gstin, items:[GSTR1,GSTR2B,GSTR3B,TDS], months:[YYYY-MM], user?, tan?, tdsFrom? } -> { id }
+     POST /fetch             -> { client, gstin, items:[GSTR1,GSTR2B,GSTR3B,TDS,ITAX,ADVTAX], months:[YYYY-MM], skip?:[GSTR1:YYYY-MM], user?, tan?, pan?, tdsFrom? } -> { id }
      GET  /status/:id        -> what the run is doing, each month's result, the files saved
      GET  /file/:id/:n       -> one saved file (Smart Auditing reads it in)
-     GET  /challans/:id      -> the TDS challans read
+     GET  /challans/:id      -> the TDS challans read (rows) and the income tax challans of the PAN login (it)
      POST /stop/:id          -> stop the run (a signed-in run logs out first)
      GET  /logins/:client    -> the client's portal logins: user IDs, TAN, and whether a password is saved (never a password)
      POST /logins/:client    -> { kind: gst|it|ittan|traces, user, pass?, clearPass?, tan?, name? } save one portal's login
@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import { Run, downloadsRoot } from './runner.js';
 import * as Logins from './logins.js';
 
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 const PORT = +process.env.PORT || 8790;
 /* Smart Auditing's site, and a copy run on this computer for testing; every other site is refused */
 const ORIGINS = [/^https:\/\/ameen14102002\.github\.io$/i, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i, ...(process.env.SA_ORIGIN ? [new RegExp('^' + process.env.SA_ORIGIN.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i')] : [])];
@@ -61,7 +61,7 @@ const server = http.createServer(async (req, res) => {
     }
     const run = parts[1] && runs.get(parts[1]);
     if (parts[0] === 'status' && req.method === 'GET') return run ? send(res, 200, run.view()) : send(res, 404, { error: 'No such run (the helper may have been restarted).' });
-    if (parts[0] === 'challans' && req.method === 'GET') return run ? send(res, 200, { rows: run.challans }) : send(res, 404, { error: 'No such run.' });
+    if (parts[0] === 'challans' && req.method === 'GET') return run ? send(res, 200, { rows: run.challans, it: run.itch || [] }) : send(res, 404, { error: 'No such run.' });
     if (parts[0] === 'stop' && req.method === 'POST') { if (run) run.stop(); return send(res, 200, { ok: !!run }); }
     if (parts[0] === 'file' && req.method === 'GET') {
       const f = run && run.files[+parts[2]]; if (!f || !fs.existsSync(f.path)) return send(res, 404, { error: 'No such file.' });

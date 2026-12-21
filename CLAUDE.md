@@ -31,6 +31,14 @@ The links between the two apps:
   AES-GCM with a non-exportable browser key. Keep runner.js and background.js in step when the run changes.
   The old handoff tables and functions (migrations 0004, 0006, 0010) are no longer used by the app; since 30 Nov 2026 nobody can call
   them (0011_lock_handoff.sql) and 1Go 1.93.1 shows a note for an old link instead of running the hand-off.
+- **Portal control (owner, 21 Dec 2026: "give the control of gst and other tds and income and advance tax fetching details with smooth
+  and fast flow")**: recon.js `fetchPanel` is one panel for GST, TDS, income tax and advance tax: what is in for the year, "Fetch everything
+  missing" (`fetchStart(true)`), and `req.skip` so return-months already in are not taken again. Items `ITAX` / `ADVTAX` add a phase `it`
+  (Income Tax portal, PAN login, e-Pay Tax › Payment History) to runner.js and background.js; its challans go to `run.itch`, `/challans/:id`
+  returns them as `it`, and they are kept as `d.itc` (never mixed with the TDS challans `d.chl`). page.js is told kind 'ittan' for that phase
+  (same portal steps), so nothing generated from 1Go changed. taxctl.js (pure `itxPlan`, tests/taxctl.test.js) is the tab "Income &
+  advance tax": instalments 15/45/75/100% (presumptive 100% by 15 March), old s.234C / 234B interest, Raise observation. Helper 2.2.0,
+  extension 1.1.0: the person must take the new helper or extension for income tax and advance tax.
 - **One sign-in and one client master**: edge function `supabase/functions/onego-bridge` (verify_jwt off; it checks the 1Go
   sign-in and `my_access`, including `audit`, on 1Go's server). Deploy it after any change.
 - **Access**: only the 1Go owner and users the owner switched Smart Auditing on for (1Go › Users) see the tile or can use the bridge.

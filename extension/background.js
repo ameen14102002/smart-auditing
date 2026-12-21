@@ -12,6 +12,9 @@
 const VERSION = chrome.runtime.getManifest().version;
 const KINDS = {
   gst: { label: 'GST portal', login: 'https://services.gst.gov.in/services/login', loginHost: 'services.gst.gov.in', hosts: /(^|\.)gst\.gov\.in$/i, site: 'https://www.gst.gov.in' },
+  /* owner, 21 Dec 2026: income tax and advance tax challans from the client's PAN login (e-Pay Tax > Payment History); the page steps
+     are the TAN login's own, so page.js is told 'ittan' for this phase (see job()) and nothing generated from 1Go changes */
+  it: { label: 'Income Tax portal (PAN)', login: 'https://eportal.incometax.gov.in/iec/foservices/#/login', loginHost: 'eportal.incometax.gov.in', hosts: /(^|\.)incometax\.gov\.in$/i, site: 'https://www.incometax.gov.in' },
   ittan: { label: 'Income Tax portal (TAN)', login: 'https://eportal.incometax.gov.in/iec/foservices/#/login', loginHost: 'eportal.incometax.gov.in', hosts: /(^|\.)incometax\.gov\.in$/i, site: 'https://www.incometax.gov.in' },
   traces: { label: 'TRACES', login: 'https://www.tdscpc.gov.in/app/login.xhtml?usr=Ded', loginHost: 'www.tdscpc.gov.in', hosts: /(^|\.)tdscpc\.gov\.in$/i, site: 'https://www.tdscpc.gov.in' }
 };
@@ -79,12 +82,15 @@ class Run {
     const months = [...new Set((req.months || []).filter(m => /^\d{4}-(0[1-9]|1[0-2])$/.test(m)))].sort().slice(0, 36);
     const want = new Set((req.items || []).map(x => String(x).toUpperCase()));
     this.items = [];
-    for (const m of months) for (const ret of ['GSTR1', 'GSTR2B', 'GSTR3B']) if (want.has(ret)) this.items.push({ ret, fmt: FMT[ret], fy: fyOf(m), month: String(+m.slice(5)) });
+    const skip = new Set((Array.isArray(req.skip) ? req.skip : []).map(String));   // owner, 21 Dec 2026: return-months Smart Auditing already has
+    for (const m of months) for (const ret of ['GSTR1', 'GSTR2B', 'GSTR3B']) if (want.has(ret) && !skip.has(ret + ':' + m)) this.items.push({ ret, fmt: FMT[ret], fy: fyOf(m), month: String(+m.slice(5)) });
     this.tds = want.has('TDS') ? (req.tdsFrom === 'ittan' ? 'ittan' : 'traces') : '';
-    this.phases = [...(this.items.length ? ['gst'] : []), ...(this.tds ? [this.tds] : [])];
+    this.itx = want.has('ITAX') || want.has('ADVTAX') ? 'it' : '';
+    this.pan = String(req.pan || '').toUpperCase().replace(/\s+/g, '');
+    this.phases = [...(this.items.length ? ['gst'] : []), ...(this.tds ? [this.tds] : []), ...(this.itx ? ['it'] : [])];
     if (!this.phases.length) throw new Error('Choose at least one return and month.');
     if (this.items.length && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(this.gstin)) throw new Error('The client has no valid GSTIN.');
-    this.status = 'running'; this.text = 'Opening the portal window...'; this.log = []; this.results = []; this.files = []; this.challans = [];
+    this.status = 'running'; this.text = 'Opening the portal window...'; this.log = []; this.results = []; this.files = []; this.challans = []; this.itch = [];
     this.qi = 0; this.stage = {}; this.at0 = Date.now(); this.dl = new Map();
   }
   say(t) { t = String(t || '').replace(/\s+/g, ' ').trim().slice(0, 300); if (!t || t === this.text) return; this.text = t; this.log.push({ at: Date.now(), t }); if (this.log.length > 200) this.log.shift(); }
@@ -92,7 +98,7 @@ class Run {
     return { id: this.id, status: this.status, client: this.co, text: this.text, phase: this.kind || '', signedIn: !!this.stage.signedIn,
       qi: Math.min(this.qi, this.items.length), qn: this.items.length, results: this.results.map(({ file, ...r }) => r),
       files: this.files.map((f, n) => ({ n, name: f.name, ret: f.ret, month: f.ym, fmt: f.fmt, size: f.size, part: f.part || 0, onDisk: !f.bytes })),
-      challans: this.challans.length, log: this.log.slice(-12), startedAt: this.at0 };
+      challans: this.challans.length, itChallans: this.itch.length, log: this.log.slice(-12), startedAt: this.at0 };
   }
   async clearSite(kind) { const K = KINDS[kind]; try { await chrome.browsingData.remove({ origins: [K.site, 'https://' + K.loginHost] }, { cookies: true, localStorage: true, indexedDB: true, cacheStorage: true, serviceWorkers: true }); } catch (e) {} }
   async start() { this.next(); }
@@ -139,16 +145,16 @@ class Run {
     const K = KINDS[this.kind], h = hostOf(url); if (!h || !K.hosts.test(h)) return null;
     const gst = this.kind === 'gst', it = gst ? this.items[this.qi] : null;
     if (it && !this.timer && this.stage.signedIn) this.arm();
-    const o = { kind: this.kind, action: gst ? (it ? 'DL_' + it.ret : 'DONE') : 'READ_CHALLANS', lcash: false, lcredit: false, wantLed: false,
+    const o = { kind: this.kind === 'it' ? 'ittan' : this.kind, action: gst ? (it ? 'DL_' + it.ret : 'DONE') : 'READ_CHALLANS', lcash: false, lcredit: false, wantLed: false,
       fmt: it ? it.fmt : '', fy: it ? it.fy : '', month: it ? it.month : '', bulk: this.items.length > 1, qi: this.qi, qn: this.items.length,
       done: this.results.filter(r => r.outcome === 'saved').length, skipped: this.results.filter(r => r.outcome !== 'saved').length,
       stage: { ...this.stage }, hasJson: false, jsonName: '', gstin: '', pans: [], csi: null, tdsUp: null,
-      bg: !!(this.kind === 'ittan' && this.stage.signedIn) };
+      bg: !!((this.kind === 'ittan' || this.kind === 'it') && this.stage.signedIn) };
     if (h === K.loginHost && !this.stage.signedIn) {
       let L = null; try { L = this.cid ? await lSecret(this.cid, this.kind) : null; } catch (e) { L = null; }
       const tan = (L && L.extra && L.extra.tan) || this.tan;
-      o.user = (L && L.user) || (gst ? this.user : this.kind === 'ittan' ? tan : '');
-      o.pass = (L && L.pass) || ''; o.extra = tan ? { tan } : {};
+      o.user = (L && L.user) || (gst ? this.user : this.kind === 'ittan' ? tan : this.kind === 'it' ? this.pan : '');
+      o.pass = (L && L.pass) || ''; o.extra = tan && this.kind !== 'it' ? { tan } : {};
     }
     return o;
   }
@@ -257,15 +263,16 @@ class Run {
   }
   takeChallans(url, rows) {
     const K = KINDS[this.kind]; if (this.kind === 'gst' || !K.hosts.test(hostOf(url))) return false;
-    const have = new Set(this.challans.map(c => c.bsr + '|' + c.date + '|' + c.serial)); let n = 0;
+    const into = this.kind === 'it' ? this.itch : this.challans;   // TDS (TAN) and income tax (PAN) challans never mix
+    const have = new Set(into.map(c => c.bsr + '|' + c.date + '|' + c.serial)); let n = 0;
     for (const r of (Array.isArray(rows) ? rows : []).slice(0, 1000)) {
       if (!r || typeof r !== 'object') continue;
       const bsr = String(r.bsr || '').replace(/\D/g, ''), serial = String(r.serial || '').replace(/\D/g, ''), date = String(r.date || ''), amount = +r.amount;
       if (!/^\d{7}$/.test(bsr) || !/^\d{1,5}$/.test(serial) || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !(amount >= 0) || amount > 1e12) continue;
       const c = { bsr, serial: serial.padStart(5, '0'), date, amount: Math.round(amount * 100) / 100, minor: String(r.minor || '').slice(0, 40), section: String(r.section || '').slice(0, 20), cin: String(r.cin || '').replace(/\D/g, '').slice(0, 20) };
-      const k = c.bsr + '|' + c.date + '|' + c.serial; if (have.has(k)) continue; have.add(k); this.challans.push(c); n++;
+      const k = c.bsr + '|' + c.date + '|' + c.serial; if (have.has(k)) continue; have.add(k); into.push(c); n++;
     }
-    if (n) this.say(this.challans.length + ' challan' + (this.challans.length === 1 ? '' : 's') + ' taken from ' + K.label + '.');
+    if (n) this.say(into.length + ' challan' + (into.length === 1 ? '' : 's') + ' taken from ' + K.label + '.');
     return n;
   }
   phaseEnd(closed) {
@@ -284,7 +291,7 @@ class Run {
     if (closed && !this.done) this.phaseEnd(true);
     this.phases = []; this.status = 'done';
     const saved = this.results.filter(r => r.outcome === 'saved').length;
-    this.say((this.items.length ? 'GST: ' + saved + ' of ' + this.results.length + ' saved. ' : '') + (this.tds ? this.challans.length + ' TDS challans read. ' : '') + 'Files are in Downloads\\' + FOLDER + '.');
+    this.say((this.items.length ? 'GST: ' + saved + ' of ' + this.results.length + ' saved. ' : '') + (this.tds ? this.challans.length + ' TDS challans read. ' : '') + (this.itx ? this.itch.length + ' income tax / advance tax challans read. ' : '') + 'Files are in Downloads\\' + FOLDER + '.');
     const w = this.winId; this.tabId = null; this.winId = null;
     if (w != null) chrome.windows.remove(w).catch(() => {});
     for (const k of Object.keys(KINDS)) this.clearSite(k);
@@ -341,7 +348,7 @@ async function sa(op, b) {
       r.start(); return { id: r.id };
     }
     case 'status': if (!run) throw new Error('No such run (the browser may have been restarted).'); return run.view();
-    case 'challans': if (!run) throw new Error('No such run.'); return { rows: run.challans };
+    case 'challans': if (!run) throw new Error('No such run.'); return { rows: run.challans, it: run.itch || [] };
     case 'stop': if (run) run.stop(); return { ok: !!run };
     case 'file': {
       const f = run && run.files[+b.n]; if (!f) throw new Error('No such file.');

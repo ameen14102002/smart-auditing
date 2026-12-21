@@ -144,6 +144,7 @@ function bookPack(rows,sign){const months={};for(const r of rows){const k=String
 async function putPortal(c,results,from){
   const d=rcOpen(c),fy=d.fy,fm=new Set(fyMonths(fy));let n=0;const said=[],out={...d,g1:{...d.g1},g2b:{...d.g2b},g3b:{...d.g3b}};
   for(const r of results){
+    if(r.kind==='itc'){const have=new Map((out.itc?.rows||[]).map(x=>[x.bsr+'|'+x.date+'|'+x.serial,x]));for(const x of r.rows)have.set(x.bsr+'|'+x.date+'|'+x.serial,x);out.itc={rows:[...have.values()].sort((a,b)=>a.date.localeCompare(b.date)),from,at:new Date().toISOString()};said.push(r.rows.length+' income tax challans');n++;continue}
     if(r.kind==='chl'){const have=new Map((out.chl?.rows||[]).map(x=>[x.bsr+'|'+x.date+'|'+x.serial,x]));for(const x of r.rows)have.set(x.bsr+'|'+x.date+'|'+x.serial,x);out.chl={rows:[...have.values()].sort((a,b)=>a.date.localeCompare(b.date)),from,at:new Date().toISOString()};said.push(r.rows.length+' challans');n++;continue}
     if(!r.period)throw new Error('Could not tell which month a '+({g1:'GSTR-1',g2b:'GSTR-2B',g3b:'GSTR-3B'}[r.kind])+' file is for. Choose the month next to the upload and try again.');
     if(!fm.has(r.period)){said.push(RSRC[r.kind]+' '+mLabel(r.period)+' skipped (not FY '+fy+')');continue}
@@ -285,30 +286,54 @@ async function gstCheck(){try{const h=await(await helper('/health')).json();ui.g
 const runKey=c=>'sa-portal-run-'+c.id;
 const lastRun=c=>{try{return JSON.parse(localStorage.getItem(runKey(c))||'null')}catch(e){return null}};
 const OUTCOME={saved:['g','Saved'],notfiled:['y','Not filed'],noperiod:['y','Period not offered'],notfound:['y','Not on the portal'],pending:['y','Still being prepared'],failed:['r','Failed'],timeout:['r','No file in time'],notdone:['','Not done']};
+/* Portal control (owner, 21 Dec 2026: "give the control of gst and other tds and income and advance tax fetching details with smooth and
+   fast flow"): one panel for the four kinds of portal data, what is already in for the year, one click for everything still missing,
+   and one run that signs in once per portal (GST portal, Income Tax with the TAN, TRACES, Income Tax with the PAN). By default only
+   the return-months not yet in Smart Auditing are taken (req.skip), so a second run is quick. */
+const FX_GST=[['GSTR1','GSTR-1'],['GSTR2B','GSTR-2B'],['GSTR3B','GSTR-3B']];
+const fxPan=c=>String(c.pan||(isGstin(c.gstin)?String(c.gstin).slice(2,12):'')).toUpperCase();
+const fxKey={GSTR1:'g1',GSTR2B:'g2b',GSTR3B:'g3b'};
+/* what the chosen items and months still need: GST return-months not in yet (or all, with "only what is missing" off) */
+function fxPlan(c,d,sel){const miss=ui.fetchMiss!==false,skip=[],want=[];
+  for(const[k]of FX_GST)if(sel.items.includes(k))for(const m of sel.months)(miss&&d[fxKey[k]]?.[m]?skip:want).push(k+':'+m);
+  const it=sel.items.includes('ITAX')||sel.items.includes('ADVTAX'),tds=sel.items.includes('TDS');
+  const route=[...(want.length?['GST portal']:[]),...(tds?[(ui.fetchTds||'traces')==='ittan'?'Income Tax (TAN)':'TRACES']:[]),...(it?['Income Tax (PAN)']:[])];
+  return{skip,want,it,tds,route}}
 function fetchPanel(c,d){
   const fm=fyMonths(fyNow()),now=new Date().toISOString().slice(0,7),def=fm.filter(m=>m<now),sel=ui.fetchSel||{items:['GSTR1','GSTR2B','GSTR3B'],months:def.length?def:fm.slice(0,1)};
-  const got=rcHave(d),needGst=sel.items.some(i=>i!=='TDS'),tdsFrom=ui.fetchTds||'traces';
+  const tdsFrom=ui.fetchTds||'traces',pan=fxPan(c),P=fxPlan(c,d,sel);
   if(!('gstOnline' in ui)){ui.gstOnline=null;gstCheck()}
-  const on=ui.gstOnline===true,job=ui.gstJob&&ui.gstJob.clientId===c.id?ui.gstJob:null,last=lastRun(c);
-  const rs=job?.results||[];
-  return `<div class="panel"><h3>${ic('down')}Fetch from the portals</h3><p class="small muted" style="margin:-4px 0 8px">The portal helper on this computer opens the portal; you sign in there, and it takes every return and month for you. Small and medium returns come as the portal's Excel, big ones as JSON (in parts when the portal splits them). Smart Auditing reads them all. No 1Go.</p>
-   <div class="chips" style="margin:0 0 6px">${[['GSTR1','GSTR-1'],['GSTR2B','GSTR-2B'],['GSTR3B','GSTR-3B'],['TDS','TDS challans']].map(([k,l])=>`<label class="chip" style="cursor:pointer"><input type="checkbox" data-fetchitem="${k}" ${sel.items.includes(k)?'checked':''} style="width:16px;min-height:16px">${l}</label>`).join('')}</div>
+  const on=ui.gstOnline===true,job=ui.gstJob&&ui.gstJob.clientId===c.id?ui.gstJob:null,last=lastRun(c),rs=job?.results||[],run=job?.status==='running';
+  const have=k=>fm.filter(m=>d[k]?.[m]).length,adv=(d.itc?.rows||[]).filter(r=>(typeof itxMinor==='function'?itxMinor(r.minor):'')==='100'&&fm.includes(String(r.date).slice(0,7)));
+  const chk=(k,l,dis)=>`<label class="chip" style="cursor:pointer;${dis?'opacity:.55':''}" ${dis?`title="${esc(dis)}"`:''}><input type="checkbox" data-fetchitem="${k}" ${sel.items.includes(k)?'checked':''} style="width:16px;min-height:16px">${l}</label>`;
+  const tile=(t,v,sub,ok)=>`<div style="padding:8px 10px;border:1px solid var(--line);border-radius:10px"><div class="small muted">${t}</div><b style="${ok?'color:var(--ok)':''}">${v}</b><div class="small muted">${sub}</div></div>`;
+  return `<div class="panel"><h3>${ic('down')}Portal control: GST, TDS, income tax, advance tax</h3>
+   <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 10px">
+    ${tile('GST',[have('g1'),have('g2b'),have('g3b')].join(' / '),'months of 1 / 2B / 3B',have('g1')+have('g2b')+have('g3b')>=36)}
+    ${tile('TDS',String((d.chl?.rows||[]).length),'challans in',(d.chl?.rows||[]).length>0)}
+    ${tile('Income tax',String((d.itc?.rows||[]).length),'PAN challans in',(d.itc?.rows||[]).length>0)}
+    ${tile('Advance tax',inr(adv.reduce((s,r)=>s+(+r.amount||0),0)),adv.length+' paid this year',adv.length>0)}</div>
+   <div class="row" style="margin:0 0 8px"><button class="btn" data-act="fetchAll" ${run?'disabled':''} title="Every completed month, every kind the client master allows, only what is not in yet">${ic('down')}Fetch everything missing for FY ${esc(fyNow())}</button>${run?`<button class="btn ghost" data-act="fetchStop">Stop</button>`:''}</div>
+   <details ${ui.fxOpen?'open':''} data-fxopen="1"><summary class="small" style="cursor:pointer;margin-bottom:6px"><b>Or choose</b></summary>
+   <div class="chips" style="margin:0 0 6px">${FX_GST.map(([k,l])=>chk(k,l,c.gstin?'':'No GSTIN in the client master')).join('')}${chk('TDS','TDS challans',c.tan?'':'No TAN in the client master')}${chk('ITAX','Income tax',pan?'':'No PAN in the client master')}${chk('ADVTAX','Advance tax',pan?'':'No PAN in the client master')}</div>
    <div class="chips" style="margin:0 0 8px">${fm.map(m=>`<label class="chip" style="cursor:pointer;${m>now?'opacity:.55':''}"><input type="checkbox" data-fetchmonth="${m}" ${sel.months.includes(m)?'checked':''} style="width:16px;min-height:16px">${mLabel(m)}</label>`).join('')}</div>
-   ${sel.items.includes('TDS')?`<div class="row small" style="margin:0 0 8px"><label class="f" style="flex:0 1 18em">TDS challans from<select data-fetchtds="1"><option value="traces" ${tdsFrom==='traces'?'selected':''}>TRACES (Challan Status)</option><option value="ittan" ${tdsFrom==='ittan'?'selected':''}>Income Tax portal, TAN login (Payment History)</option></select></label>${c.tan?`<span class="muted">TAN ${esc(c.tan)}</span>`:`<span class="tag y">No TAN in the client master</span>`}</div>`:''}
-   ${needGst&&!c.gstin?`<p class="small"><span class="tag y">GSTIN needed</span> Add the client's GSTIN in the client master to fetch the GST returns.</p>`:''}
-   <div class="row"><button class="btn" data-act="fetchStart" ${(needGst&&!c.gstin)||job?.status==='running'?'disabled':''}>${ic('down')}Fetch from the portals</button>${job?.status==='running'?`<button class="btn ghost" data-act="fetchStop">Stop</button>`:''}${!job&&last?`<button class="btn ghost" data-act="rcPull" title="Read the files of the last run again">${ic('up')}Read the last run's files</button>`:''}<span class="small">${sel.items.length} item${sel.items.length===1?'':'s'} · ${sel.months.length} month${sel.months.length===1?'':'s'}</span></div>
-   ${on?`<p class="small" style="margin:6px 0 0"><span class="tag g">${extOn()?'Smart Auditing extension on':'Portal helper on'}</span> Click Fetch: a portal window opens on this computer${c.portal&&c.portal.gst&&c.portal.gst.user?' with the saved login filled in: you type the CAPTCHA':' for you to sign in'}.</p>`:ui.gstOnline===false?`<div class="small" style="margin:8px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px"><span class="tag y">Not set up on this computer</span> <b>Easiest:</b> add the Smart Auditing extension to Chrome or Edge once (nothing else to install): <a href="${EXT_ZIP}" download>download the extension</a>, unzip it, open <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>), turn on <b>Developer mode</b>, click <b>Load unpacked</b> and choose the unzipped folder, then reload this page. <b>Or</b> <a href="${HELPER_ZIP}" download>download the portal helper</a>, unzip it, and double-click <b>Start portal helper.cmd</b> (it needs <a href="https://nodejs.org" target="_blank" rel="noopener">Node.js</a>). Keep its window open, then <a href="#" data-act="helperCheck">check again</a> (if the browser asks to let this site reach apps on this computer, choose Allow). Until then you can download the files from the portal yourself and drop them in the boxes on the left.</div>`:''}
-   ${job?`<div class="small" style="margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft,rgba(40,90,160,.06))"><b>${job.status==='running'?(job.signedIn?'Working':'Waiting for your sign-in'):job.status==='reading'?'Reading the files':job.status==='error'?'Stopped':'Done'}</b>${job.qn?` · ${Math.min(job.qi,job.qn)} of ${job.qn} returns`:''}<div style="margin-top:4px">${esc(job.text||'')}</div>
+   <div class="row small" style="margin:0 0 8px">${sel.items.includes('TDS')?`<label class="f" style="flex:0 1 18em">TDS challans from<select data-fetchtds="1"><option value="traces" ${tdsFrom==='traces'?'selected':''}>TRACES (Challan Status)</option><option value="ittan" ${tdsFrom==='ittan'?'selected':''}>Income Tax portal, TAN login (Payment History)</option></select></label>`:''}
+    <label class="chip" style="cursor:pointer;align-self:flex-end"><input type="checkbox" data-fetchmiss="1" ${ui.fetchMiss!==false?'checked':''} style="width:16px;min-height:16px">Only what is not in yet</label></div>
+   <div class="row"><button class="btn" data-act="fetchStart" ${run?'disabled':''}>${ic('down')}Fetch the chosen</button>${!job&&last?`<button class="btn ghost" data-act="rcPull" title="Read the files of the last run again">${ic('up')}Read the last run's files</button>`:''}
+    <span class="small">${P.want.length} return-month${P.want.length===1?'':'s'} to take${P.skip.length?` · ${P.skip.length} already in, skipped`:''}${P.tds?' · TDS challans':''}${P.it?' · PAN challans':''}</span></div></details>
+   ${P.route.length?`<p class="small muted" style="margin:6px 0 0">Sign-ins, one after the other in the same window: ${P.route.map(esc).join(' → ')}. Income tax and advance tax share one PAN sign-in.</p>`:''}
+   ${on?`<p class="small" style="margin:6px 0 0"><span class="tag g">${extOn()?'Smart Auditing extension on':'Portal helper on'}</span> Saved logins are filled in; you type the CAPTCHA (and OTP) on each portal.</p>`:ui.gstOnline===false?`<div class="small" style="margin:8px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px"><span class="tag y">Not set up on this computer</span> <b>Easiest:</b> add the Smart Auditing extension to Chrome or Edge once (nothing else to install): <a href="${EXT_ZIP}" download>download the extension</a>, unzip it, open <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>), turn on <b>Developer mode</b>, click <b>Load unpacked</b> and choose the unzipped folder, then reload this page. <b>Or</b> <a href="${HELPER_ZIP}" download>download the portal helper</a>, unzip it, and double-click <b>Start portal helper.cmd</b> (it needs <a href="https://nodejs.org" target="_blank" rel="noopener">Node.js</a>). Keep its window open, then <a href="#" data-act="helperCheck">check again</a> (if the browser asks to let this site reach apps on this computer, choose Allow). Until then you can download the files from the portal yourself and drop them in the boxes on the left.</div>`:''}
+   ${job?`<div class="small" style="margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft,rgba(40,90,160,.06))"><b>${run?(job.signedIn?'Working':'Waiting for your sign-in'):job.status==='reading'?'Reading the files':job.status==='error'?'Stopped':'Done'}</b>${job.phase&&run?' · '+esc({gst:'GST portal',ittan:'Income Tax (TAN)',traces:'TRACES',it:'Income Tax (PAN)'}[job.phase]||job.phase):''}${job.qn?` · ${Math.min(job.qi,job.qn)} of ${job.qn} returns`:''}${job.challans?` · ${job.challans} TDS challans`:''}${job.itChallans?` · ${job.itChallans} PAN challans`:''}
+     ${job.qn&&run?`<div style="height:4px;border-radius:4px;background:var(--line);margin:6px 0 0;overflow:hidden"><div style="height:100%;width:${Math.round(100*Math.min(job.qi,job.qn)/job.qn)}%;background:var(--accent,#2b6cb0);transition:width .4s"></div></div>`:''}<div style="margin-top:4px">${esc(job.text||'')}</div>
      ${rs.length?`<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">${rs.map(r=>{const o=OUTCOME[r.outcome]||['',r.outcome];return`<span class="tag ${o[0]}" title="${esc(r.text||'')}">${esc(r.label)}${r.fmt==='JSON'&&r.ret==='GSTR2B'?' (JSON)':''}: ${o[1]}</span>`}).join('')}</div>`:''}</div>`:''}
-   ${got.hasAny?`<p class="small muted" style="margin:6px 0 0">Already in the app: ${got.g1} GSTR-1, ${got.g2b} GSTR-2B, ${got.g3b} GSTR-3B month-sets.</p>`:''}
-   <p class="small muted" style="margin:6px 0 0"><b>Taken:</b> GSTR-1 JSON · GSTR-2B Excel, or JSON for 1,000+ documents · GSTR-3B filed figures · TDS challans. Nothing is filed, paid or changed on any portal. The login saved in the client master (<a href="#edit-${c.id}">Portal logins</a>) is filled in for you; passwords stay on this computer, encrypted. You type the CAPTCHA and OTP.</p></div>`}
+   <p class="small muted" style="margin:6px 0 0"><b>Taken:</b> GSTR-1 JSON · GSTR-2B Excel, or JSON for 1,000+ documents · GSTR-3B filed figures · TDS challans · income tax and advance tax challans (PAN: e-Pay Tax › Payment History). Nothing is filed, paid or changed on any portal. Logins come from the client master (<a href="#edit-${c.id}">Portal logins</a>); passwords stay on this computer, encrypted.</p></div>`}
 
 function reconTab(c){
-  const d=rcOpen(c),cur=Object.keys(RC).includes(ui.rtab)?ui.rtab:'data';
+  const d=rcOpen(c),cur=Object.keys(RC).includes(ui.rtab)||(ui.rtab==='itx'&&typeof itxTab==='function')?ui.rtab:'data';
   const R={};for(const k of Object.keys(RC))R[k]=recon(d,k);
-  const tabs=[['data','Data'],...Object.entries(RCSHORT)];
+  const tabs=[['data','Data'],...Object.entries(RCSHORT),...(typeof itxTab==='function'?[['itx','Income & advance tax']]:[])];
   return `<div class="tabs" role="tablist" style="margin-top:0">${tabs.map(([k,l])=>`<button class="${k===cur?'on':''}" data-act="rtab" data-v="${k}">${l}${R[k]?`<span class="n" style="${R[k].state==='ok'?'color:var(--ok)':R[k].state==='bad'?'color:var(--hi)':''}">${R[k].state==='ok'?'✓':R[k].state==='bad'?'!':''}</span>`:''}</button>`).join('')}</div>`+
-   (cur==='data'?rcData(c,d,R):rcView(c,d,R[cur]))}
+   (cur==='data'?rcData(c,d,R):cur==='itx'?itxTab(c,d):rcView(c,d,R[cur]))}
 function rcData(c,d,R){
   return `<div class="grid2 even" style="margin-bottom:16px"><div>
    <label class="drop" data-drop="rcbooks" style="margin-bottom:12px">${ic('up')}<b>Books: Tally XML, CSV or Excel</b><span class="small">Sales, purchases, credit and debit notes (with party GSTIN, invoice no., taxable value and tax), and TDS ledgers. The Day Book exported from Tally gives all of it.</span><input type="file" data-file="rcbooks" accept=".xml,.csv,.xlsx,.xls" hidden></label>
@@ -391,18 +416,25 @@ function mandCard(c){
    the browser. The user signs in to the portal (once, in their own browser),
    downloads each file, and drops it into the portal-files box — the app then
    reads and matches it in-app, for any invoice volume (long or short). */
-async function fetchStart(){
-  const c=C();if(!c)return;
-  const items=[...document.querySelectorAll('[data-fetchitem]:checked')].map(x=>x.dataset.fetchitem);
-  const months=[...document.querySelectorAll('[data-fetchmonth]:checked')].map(x=>x.dataset.fetchmonth).sort();
+async function fetchStart(all){
+  const c=C();if(!c)return;const d=rcOpen(c);
+  let items,months;
+  if(all){const fm=fyMonths(fyNow()),now=new Date().toISOString().slice(0,7);months=fm.filter(m=>m<now);if(!months.length)months=fm.slice(0,1);
+    items=[...(isGstin(c.gstin)?['GSTR1','GSTR2B','GSTR3B']:[]),...(c.tan?['TDS']:[]),...(fxPan(c)?['ITAX','ADVTAX']:[])];ui.fetchMiss=true}
+  else{items=[...document.querySelectorAll('[data-fetchitem]:checked')].map(x=>x.dataset.fetchitem);months=[...document.querySelectorAll('[data-fetchmonth]:checked')].map(x=>x.dataset.fetchmonth).sort()}
   ui.fetchSel={items,months};
-  if(!items.length||(!months.length&&items.some(i=>i!=='TDS')))return toast('Choose what to fetch and at least one month.');
-  if(items.some(i=>i!=='TDS')&&!isGstin(c.gstin))return toast("Add the client's GSTIN in the client master to fetch the GST returns.");
-  try{const r=await helper('/fetch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({client:c.name,clientId:c.id,user:(c.portal&&c.portal.gst&&c.portal.gst.user)||'',gstin:(c.gstin||'').toUpperCase(),tan:c.tan||'',items,months,tdsFrom:ui.fetchTds||'traces'})});
+  const gst=items.filter(i=>fxKey[i]);
+  if(!items.length)return toast(all?'Add the GSTIN, TAN or PAN in the client master first.':'Choose what to fetch.');
+  if(gst.length&&!months.length)return toast('Choose at least one month for the GST returns.');
+  if(gst.length&&!isGstin(c.gstin))return toast("Add the client's GSTIN in the client master to fetch the GST returns.");
+  if((items.includes('ITAX')||items.includes('ADVTAX'))&&!fxPan(c))return toast("Add the client's PAN in the client master to fetch income tax and advance tax.");
+  const P=fxPlan(c,d,{items,months});
+  if(!P.want.length&&!P.tds&&!P.it)return toast('Everything chosen is already in Smart Auditing. Untick “Only what is not in yet” to take it again.');
+  try{const r=await helper('/fetch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({client:c.name,clientId:c.id,user:(c.portal&&c.portal.gst&&c.portal.gst.user)||'',gstin:(c.gstin||'').toUpperCase(),tan:c.tan||'',pan:fxPan(c),items:P.want.length?items:items.filter(i=>!fxKey[i]),months,skip:P.skip,tdsFrom:ui.fetchTds||'traces'})});
     const {id}=await r.json();ui.gstOnline=true;
     ui.gstJob={id,clientId:c.id,status:'running',text:'Opening the portal window on this computer…',results:[]};
     try{localStorage.setItem(runKey(c),JSON.stringify({id,at:Date.now()}))}catch(e){}
-    toast('A portal window is opening on this computer: sign in there.');render();gstWatch()}
+    toast('A portal window is opening on this computer: '+P.route.join(' → ')+'.');render();gstWatch()}
   catch(e){ui.gstOnline=false;render();toast(/fetch/i.test(e.message)?'The portal helper is not running on this computer. Start it (see the box below) and try again.':e.message)}}
 async function gstWatch(){
   const J=ui.gstJob;if(!J||J.status!=='running')return;
@@ -421,7 +453,7 @@ async function helperPull(c,id){
         rcEvidence(c,new File([buf],f.name),'GST portal data ('+(f.ret||'file')+' '+(f.month?mLabel(f.month):'')+')').catch(()=>{})}
       catch(e){errs.push(f.name+': '+(e.message||e))}finally{ui.rcMonth=keep}}
     let said=res.length?await putPortal(c,mergeParts(res),'Portal helper'):[];
-    if(s.challans){const ch=await(await helper('/challans/'+id)).json();if(ch.rows?.length)said=said.concat(await putPortal(c,[{kind:'chl',rows:ch.rows}],'Portal helper'))}
+    if(s.challans||s.itChallans){const ch=await(await helper('/challans/'+id)).json();if(ch.rows?.length)said=said.concat(await putPortal(c,[{kind:'chl',rows:ch.rows}],'Portal helper'));if(ch.it?.length)said=said.concat(await putPortal(c,[{kind:'itc',rows:ch.it}],'Income Tax portal (PAN)'))}
     J.status='done';J.text=(said.length?'Read into Smart Auditing: '+said.join(', ')+'.':'Nothing new to read in.')+(errs.length?' Not read: '+errs.join('; '):'');
     toast(J.text.slice(0,240))}
   catch(e){J.status='error';J.text=/fetch/i.test(e.message)?'The portal helper is not running. Start it, then use “Read the last run’s files”.':(e.message||String(e));toast(J.text)}
@@ -437,6 +469,7 @@ Object.assign(ACT,{
   rcf:t=>{ui.rcf=t.dataset.v;render()},
   g3bTpl:()=>dlFile('GSTR-3B summary template.csv',G3B_TEMPLATE),
   fetchStart:()=>fetchStart(),
+  fetchAll:()=>fetchStart(true),
   rcPull:()=>helperPull(C()),
   fetchStop:async()=>{const J=ui.gstJob;if(!J)return;try{await helper('/stop/'+J.id,{method:'POST'});toast('Stopping: the helper logs out of the portal first.')}catch(e){toast(e.message)}},
   helperCheck:()=>{ui.gstOnline=null;gstCheck();render()},
@@ -448,10 +481,11 @@ Object.assign(ACT,{
     newObs({clientId:c.id,auditId:A()?.id||'',title:'Differences in '+RC[k],rating:Math.abs(k==='r5'?r.short:r.diffTax)>100000?'H':'M',condition:cond,criteria:crit,effect:k==='r5'?'Interest and possible disallowance of the expense.':'Possible tax demand, interest and penalty; ITC at risk.',rec:'Reconcile the differences with the client, correct them in the next return or by payment / reversal through DRC-03, and keep the reconciliation on file every month.'})}
 });
 document.addEventListener('change',e=>{
-  const t=e.target;if(!(t.dataset.rctol||t.dataset.rcconc!=null||t.dataset.rcnote!=null||t.dataset.rcmonth||t.dataset.fetchitem||t.dataset.fetchmonth||t.dataset.fetchtds))return;
+  const t=e.target;if(!(t.dataset.rctol||t.dataset.rcconc!=null||t.dataset.rcnote!=null||t.dataset.rcmonth||t.dataset.fetchitem||t.dataset.fetchmonth||t.dataset.fetchtds||t.dataset.fetchmiss))return;
+  if(t.dataset.fetchmiss){ui.fetchMiss=t.checked;render();return}
   if(t.dataset.fetchtds){ui.fetchTds=t.value;return}
   if(t.dataset.rcmonth){ui.rcMonth=t.value;return}
-  if(t.dataset.fetchitem||t.dataset.fetchmonth){ui.fetchSel={items:[...document.querySelectorAll('[data-fetchitem]:checked')].map(x=>x.dataset.fetchitem),months:[...document.querySelectorAll('[data-fetchmonth]:checked')].map(x=>x.dataset.fetchmonth)};return}
+  if(t.dataset.fetchitem||t.dataset.fetchmonth){ui.fetchSel={items:[...document.querySelectorAll('[data-fetchitem]:checked')].map(x=>x.dataset.fetchitem),months:[...document.querySelectorAll('[data-fetchmonth]:checked')].map(x=>x.dataset.fetchmonth)};ui.fxOpen=true;render();return}
   const c=C(),d=rcOpen(c);
   if(t.dataset.rctol)return put('recons',d.id,{...d,tol:Math.max(0,+t.value||0)});
   const k=t.dataset.rcconc??t.dataset.rcnote,n={...(d.notes?.[k]||{})};if(t.dataset.rcconc!=null)n.conc=t.value;else n.text=t.value;

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Smart Auditing portal assistant",
   "short_name": "Smart Auditing",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Takes a client's GSTR-1, GSTR-2B, GSTR-3B and TDS challans from the GST portal, the Income Tax portal and TRACES for Smart Auditing, with the client's saved login. You type the CAPTCHA and OTP. Nothing is filed, paid or changed.",
   "icons": { "16": "icon-16.png", "48": "icon-48.png", "128": "icon-128.png" },
   "action": { "default_title": "Smart Auditing portal assistant", "default_icon": { "16": "icon-16.png", "48": "icon-48.png" } },
